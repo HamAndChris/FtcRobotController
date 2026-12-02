@@ -295,7 +295,7 @@ public class Teleop_Standard extends OpMode {
         if( operatorGamepad.left_trigger > 0.2 ){
             setIntakeOut();
         }
-        else if( operatorGamepad.right_trigger > 0.2 && catapultState == CatapultState.DOWN ){
+        else if( operatorGamepad.right_trigger > 0.2 && catapultIsDownEnough() ){
             intakeOn();
         }
         else {
@@ -379,6 +379,20 @@ public class Teleop_Standard extends OpMode {
         telemetry.addData(label, "%.2f s, %.1f FPS", now, fps);
     }
 
+    /** Return true if the catapult is down far enough that it's safe to run the intake */
+    boolean catapultIsDownEnough(){
+        // If it's in the 'down' state we don't need to check the encoder:
+        if( catapultState == CatapultState.DOWN ){
+            return true;
+        }
+        // If it's still winding down, we need to wait until it's past the point where balls can't fall underneath
+        if( catapultState == CatapultState.WINDING ){
+            return (winchMotor.getCurrentPosition() - winchLaunchStart) >= Calibration.WINCH_INTAKE_LOCKOUT;
+        }
+        return false;
+    }
+
+    /** Control the winch motor based on catapult state machine using gamepad and magnet sensor inputs */
     private void doWinchStatemachine() {
         // Idle state:
         if( catapultState == CatapultState.IDLE ){

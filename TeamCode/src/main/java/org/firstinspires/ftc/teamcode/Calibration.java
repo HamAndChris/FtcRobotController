@@ -84,6 +84,9 @@ public final class Calibration
     // Winch control calibrations:
     /** Encoder Counts: How far to rotate to fire the catapult */
     public static final int    WINCH_LAUNCH_AMOUNT = 1500;
+    /** Encoder Counts: How far it must rotate after launching before we allow intake to turn on.
+     *  Note: 84 RPM GoBilda motor is 1,993.6 PPR, and geared 1:4 to the cam wheels, so 7,974.4 counts = 1 wheel rotation. */
+    public static final int    WINCH_INTAKE_LOCKOUT = 5980; // About 3/4 wheel rotation
     /** Motor Power: Starting amount to hold winch down */
     public static final double WINCH_HOLDING_FEEDFORWARD = 0.15;
     /** MotorPower/Counts: Motor holding proportional gain */
