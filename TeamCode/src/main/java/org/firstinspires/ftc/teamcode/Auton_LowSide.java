@@ -56,9 +56,9 @@ public class Auton_LowSide extends Auton_Basic {
         // Step 1 move forward a few inches
         while( opModeIsActive() && distances.WallDist_inches < Calibration.AUTON_DIST_STEP1 && runtime.seconds() < 3 ) {
             beginLoop("Step 1 (Move forward)");
-            drive(0.3, 0, 0);
+            chassis.drive(0.3, 0, 0);
         }
-        drive(0, 0, 0);
+        chassis.drive(0, 0, 0);
 
         // step 2 line up to April Tag while winding winch, waiting up to 23 seconds for it to tip our way
         while( opModeIsActive() && runtime.seconds() < 23 ) {
@@ -71,7 +71,7 @@ public class Auton_LowSide extends Auton_Basic {
                 break;
             }
         }
-        drive(0, 0, 0);
+        chassis.drive(0, 0, 0);
         setLEDTeamColor(); // Reset LED to team color after april alignment
 
         // Wait for catapult to finish launching (if it is)

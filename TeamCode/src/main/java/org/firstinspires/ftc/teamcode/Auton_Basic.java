@@ -60,10 +60,6 @@ import java.util.List;
 public class Auton_Basic extends LinearOpMode {
 
     // Hardware objects:
-    DcMotor         frontLeftDrive   = null;
-    DcMotor         frontRightDrive   = null;
-    DcMotor         backLeftDrive   = null;
-    DcMotor         backRightDrive   = null;
     DcMotor         intakeMotor1;
     DcMotor         intakeMotor2;
     DcMotor         winchMotor;
@@ -77,6 +73,7 @@ public class Auton_Basic extends LinearOpMode {
     AprilSensing      aprilSensing;
     Distances         distances;
     Localization      localization;
+    Chassis           chassis;
 
     // Winch state machine variables:
     enum CatapultState { IDLE, WINDING, DOWN, LAUNCHING }
@@ -126,11 +123,6 @@ public class Auton_Basic extends LinearOpMode {
         for (LynxModule hub : allHubs) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
-
-        frontLeftDrive = hardwareMap.get(DcMotor.class, "FrontLeft");
-        frontRightDrive = hardwareMap.get(DcMotor.class, "FrontRight");
-        backLeftDrive = hardwareMap.get(DcMotor.class, "BackLeft");
-        backRightDrive = hardwareMap.get(DcMotor.class, "BackRight");
         magnetSensor = hardwareMap.get(DigitalChannel.class, "MagSensor");
         intakeMotor1 = hardwareMap.get(DcMotor.class, "IntakeMotor");
         intakeMotor2 = hardwareMap.get(DcMotor.class, "IntakeMotor2");
@@ -140,28 +132,15 @@ public class Auton_Basic extends LinearOpMode {
 
         // We set the left motors in reverse which is needed for drive trains where the left
         // motors are opposite to the right ones.
-        backLeftDrive.setDirection(DcMotor.Direction.REVERSE);
-        frontLeftDrive.setDirection(DcMotor.Direction.REVERSE);
         winchMotor.setDirection(DcMotor.Direction.REVERSE);
         intakeMotor1.setDirection(DcMotor.Direction.REVERSE);
         intakeMotor2.setDirection(DcMotor.Direction.REVERSE);
 
-        frontLeftDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        frontRightDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        backLeftDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        backRightDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-
-        frontLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        frontRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
         // Make motors brake when stopping
-        frontRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        backLeftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        backRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        frontRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         winchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
+        // Initialize the chassis motors
+        chassis = new Chassis(hardwareMap, telemetry);
 
         // Initialize the distance sensing algorithm:
         distances = new Distances(hardwareMap, telemetry);
@@ -236,7 +215,7 @@ public class Auton_Basic extends LinearOpMode {
         /* **************************** Wrap everything up.  ************************** */
 
         // After all steps complete, make sure to stop and turn off the LED:
-        drive(0, 0, 0);
+        chassis.drive(0, 0, 0);
         intakeOff();
         flowerBarUp();
         setLED(Calibration.LED_OFF);
@@ -255,7 +234,7 @@ public class Auton_Basic extends LinearOpMode {
         // Step 1 move forward 6 inches
         while( opModeIsActive() && distances.WallDist_inches < Calibration.AUTON_DIST_PARKING_REAR && runtime.seconds() < 3 ) {
             beginLoop("Step 1 (Moving Forward)");
-            drive(0.2, 0, 0);
+            chassis.drive(0.2, 0, 0);
         }
         
         // Step 2 slide right until we're 24 inches from the wall, then hold there so we don't get pushed out of the box
@@ -326,7 +305,7 @@ public class Auton_Basic extends LinearOpMode {
         // Apply basic rotation control loop:
         double rotate = (targetAngle - currentAngle) * Calibration.AUTON_ANGLE_GAIN_P;
         rotate = Math.max(Math.min(rotate, Calibration.AUTON_ROTATE_SPEED), -Calibration.AUTON_ROTATE_SPEED); // Limit max command
-        drive(forward, right, rotate);
+        chassis.drive(forward, right, rotate);
 
         // Return true if the angle is within 2 degrees for 0.25 seconds:
         double now = runtime.seconds();
@@ -351,7 +330,7 @@ public class Auton_Basic extends LinearOpMode {
         // Correct forward/right ratio to keep moving straight along wall:
         double newRight = rightSpeed * Math.cos(distances.WallAngle_Rads) - forward * Math.sin(distances.WallAngle_Rads);
         double newForward = forward * Math.cos(distances.WallAngle_Rads) + rightSpeed * Math.sin(distances.WallAngle_Rads);
-        drive(newForward, newRight, rotate);
+        chassis.drive(newForward, newRight, rotate);
     }
 
     /** Auto loop to strafe along the driver wall until the left distance sensor detects we're the correct distance from the left wall */
@@ -417,7 +396,7 @@ public class Auton_Basic extends LinearOpMode {
     // Use the AprilSensing class to detect and choose alignment commands, then apply them along with the LED color:
     void AlineToAprilTag(double forward, double right, double rotate) {
         aprilSensing.performSensing(forward, right, rotate);
-        drive(  aprilSensing.Forward,
+        chassis.drive(  aprilSensing.Forward,
                 aprilSensing.Right,
                 aprilSensing.Rotate);
         if( aprilSensing.OnTarget ){
@@ -589,36 +568,6 @@ public class Auton_Basic extends LinearOpMode {
         result = Math.max(Math.min(desired, last + maxIncrease), last - maxIncrease);
         return Math.max(Math.min(result, maxMagnitude), -maxMagnitude);
     }
-    
-    void drive(double forward, double right, double rotate)
-    {
-        double maxPower = 1;
-        double maxSpeed = 1;  // make this slower for outreaches
-
-        // This calculates the power needed for each wheel based on the amount of forward,
-        // strafe right, and rotate
-        double frontLeftPower = forward + right + rotate;
-        double frontRightPower = forward - right - rotate;
-        double backRightPower = forward + right - rotate;
-        double backLeftPower = forward - right + rotate;
-
-
-        // This is needed to make sure we don't pass > 1.0 to any wheel
-        // It allows us to keep all of the motors in proportion to what they should
-        // be and not get clipped
-        maxPower = Math.max(maxPower, Math.abs(frontLeftPower));
-        maxPower = Math.max(maxPower, Math.abs(frontRightPower));
-        maxPower = Math.max(maxPower, Math.abs(backRightPower));
-        maxPower = Math.max(maxPower, Math.abs(backLeftPower));
-
-        // We multiply by maxSpeed so that it can be set lower for outreaches
-        // When a young child is driving the robot, we may not want to allow full
-        // speed.
-        setPowerCached(frontLeftDrive, maxSpeed * (frontLeftPower / maxPower));
-        setPowerCached(frontRightDrive, maxSpeed * (frontRightPower / maxPower));
-        setPowerCached(backLeftDrive, maxSpeed * (backLeftPower / maxPower));
-        setPowerCached(backRightDrive, maxSpeed * (backRightPower / maxPower));
-    }
 
 //    // Auto loop to smoothly drive forward/right a desired amount using odometry. Also resets the odometry so be careful.
 //    void autoDriveNoRotation(double inchesFwd, double inchesRight, double speed)
@@ -652,10 +601,10 @@ public class Auton_Basic extends LinearOpMode {
 //            }
 //            // Keep rotation on target:
 //            double rotate = localization.getHeadingDeg() * Calibration.AUTON_ANGLE_GAIN_P;
-//            drive(currentForward, currentRight, rotate);
+//            chassis.drive(currentForward, currentRight, rotate);
 //            telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", currentForward, currentRight, rotate);
 //        }
-//        drive(0, 0, 0);
+//        chassis.drive(0, 0, 0);
 //    }
 
     /** Auto loop to smoothly drive to a desired X/Y position in a straight line using odometry.
@@ -709,8 +658,11 @@ public class Auton_Basic extends LinearOpMode {
     /** Slide smoothly in a straight line to the target position using odometry.
      *  Rather than a distance threshold, this method just decelerates to a stop as soon as it's
      *  within the deceleration radius of the target.
+
+     NOTE: This is the old version and should no longer be used. It treated translation and rotation
+           eparately so moves were uncoordinated and sometimes unpredictable.
      */
-    void autoSlideToAbout(double xInches, double yInches, double headingDeg)
+    void autoSlideToAbout_Legacy(double xInches, double yInches, double headingDeg)
     {
         double currentSpeed = localization.getRobotSpeed();
         double lastTime = runtime.seconds();
@@ -753,31 +705,30 @@ public class Auton_Basic extends LinearOpMode {
             double rotateP = -degreesToGo * Calibration.AUTON_ANGLE_GAIN_P;
             currentRotateP = applyLimitsOneSided(rotateP, currentRotateP, Calibration.AUTON_ROTATE_ACCEL, Calibration.AUTON_ROTATE_SPEED, dt);
 
-            drive(forward, right, rotateP);
+            chassis.drive(forward, right, rotateP);
             telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f",
                     forward, right, rotateP);
         }
-        drive(0,0,0);
+        chassis.drive(0,0,0);
     }
 
-    /** Auto loop to smoothly drive to a desired X/Y position in a straight line using odometry.
-     - Assumes zero speed at beginning and end of operation.
-     - Locks heading to given value during operation.
-     - Keeps trying forever until within 1 inch of target. */
-    void autoSlideTo(double xInches, double yInches, double headingDeg)
+    /** Slide smoothly in a straight line to the target position using odometry.
+     *  Rather than a distance threshold, this method just decelerates to a stop as soon as it's
+     *  within the deceleration radius of the target.
+     */
+    void autoSlideToAbout(double xInches, double yInches, double headingDeg)
     {
-        double currentSpeed = 0;
+        double currentSpeed3D = 0;
         double lastTime = runtime.seconds();
-        double distanceToGo = localization.distanceTo(xInches, yInches);
-        double degreesToGo = localization.diffFromHeadingDeg(headingDeg);
         double speed_inchPerSec   = Calibration.AUTON_SLIDE_SPEED * Calibration.MAX_SPEED_INCHES_PER_S;
-        double accel_InchPerSec2  = Calibration.AUTON_ACCEL * Calibration.MAX_SPEED_INCHES_PER_S;
-        String label = String.format("autoSlideTo(%.1f, %.1f, %.1f)", xInches, yInches, headingDeg);
-        double currentRotateP = 0;
+        double rotSpeed_degPerSec = Localization.calculateRotationDegPerSec(Calibration.AUTON_ROTATE_SPEED);
+        double ratio_inchPerDeg   = speed_inchPerSec / rotSpeed_degPerSec;
+        double accel_InchPerSec2  = Calibration.AUTON_COMBINED_ACCEL * Calibration.MAX_SPEED_INCHES_PER_S;
+        String label = String.format("autoSlideToAbout(%.0f, %.0f, %.0f)", xInches, yInches, headingDeg);
+        boolean decelerating = false;
 
         while( opModeIsActive() && timesNotUp()
-                && (distanceToGo > Calibration.AUTON_DIST_THRESHOLD
-                     || Math.abs(degreesToGo) > Calibration.AUTON_ANGLE_THRESH) ){
+                && (!decelerating || currentSpeed3D > Calibration.AUTON_STOPPED_THRESHOLD) ){
             beginLoop(label);
 
             // Calculate timestep:
@@ -786,36 +737,44 @@ public class Auton_Basic extends LinearOpMode {
             lastTime = now;
 
             // Calculate new distance and heading to target:
-            distanceToGo = localization.distanceTo(xInches, yInches);
-            double headingToGo = localization.directionTo(xInches, yInches);
+            double xyDistanceToGo = localization.distanceTo(xInches, yInches);
+            double degreesToGo = localization.diffFromHeadingDeg(headingDeg);
+            double distanceToGo3D = Math.hypot(xyDistanceToGo, degreesToGo*ratio_inchPerDeg);
 
             // Calculate max speed command for smooth _deceleration_ from this distance using kinematics equation:
-            double speedToGo_inchPerSec = Math.sqrt( 2 * accel_InchPerSec2 * distanceToGo );
+            double decelSpeed_inchPerSec = Math.sqrt( 2 * accel_InchPerSec2 * distanceToGo3D );
 
-            // Use rate limiter to apply smooth _acceleration_ and cap to desired travel speed
-            currentSpeed = applyLimitsOneSided(speedToGo_inchPerSec, currentSpeed, accel_InchPerSec2, speed_inchPerSec, dt);
+            // Check whether we're in the deceleration radius (or ever were):
+            decelerating = decelerating || (currentSpeed3D >= decelSpeed_inchPerSec);
 
-            // Turn speed and heading into forward/rotate:
-            localization.convertSpeedDirection(currentSpeed, headingToGo);
+            // Choose desired speed based on that:
+            double speedToGo_inchPerSec = decelerating ? 0.0 : speed_inchPerSec;
+
+            // Use rate limiter to apply smooth accel/decel and cap to desired travel speed
+            currentSpeed3D = applyLimitsSymmetrical(speedToGo_inchPerSec, currentSpeed3D, accel_InchPerSec2, speed_inchPerSec, dt);
+
+            // Turn speed and translation direction into forward/rotate:
+            double xySpeed = distanceToGo3D > 0.01 ? (currentSpeed3D * xyDistanceToGo / distanceToGo3D) : 0;
+            double headingToTranslateDeg = localization.directionTo(xInches, yInches);
+            localization.convertSpeedDirection(xySpeed, headingToTranslateDeg);
             double forward = Localization.findForwardCommand(localization.newForward);
             double right = Localization.findRightCommand(localization.newRight);
 
-            // Keep rotation on target:
-            degreesToGo = localization.diffFromHeadingDeg(headingDeg);
-            double rotateP = -degreesToGo * Calibration.AUTON_ANGLE_GAIN_P;
-            currentRotateP = applyLimitsOneSided(rotateP, currentRotateP, Calibration.AUTON_ROTATE_ACCEL, Calibration.AUTON_ROTATE_SPEED, dt);
+            // Convert Z axis back to rotation degrees/sec:
+            double rotationDegPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
+            rotationDegPerSec *= Math.signum(degreesToGo);
+            double rotate = Localization.findRotateCommandDeg(rotationDegPerSec);
 
-            drive(forward, right, currentRotateP);
-            telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f",
-                    forward, right, currentRotateP);
+            chassis.drive(forward, right, rotate);
+            telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", forward, right, rotate);
         }
-        drive(0,0,0);
+        chassis.drive(0,0,0);
     }
 
     /** Auto loop to smoothly drive to a desired X/Y position in a straight line using odometry.
      - Assumes zero speed at beginning and end of operation.
      - Performs a 3-dimensional straight line movement so rotation and position should arrive at the same time. */
-    void autoSlideTo3D(double xInches, double yInches, double headingDeg)
+    void autoSlideTo(double xInches, double yInches, double headingDeg)
     {
         double currentSpeed3D = 0;
         double lastTime = runtime.seconds();
@@ -825,7 +784,7 @@ public class Auton_Basic extends LinearOpMode {
         double rotSpeed_degPerSec = Localization.calculateRotationDegPerSec(Calibration.AUTON_ROTATE_SPEED);
         double ratio_inchPerDeg = speed_inchPerSec / rotSpeed_degPerSec;
         double accel_InchPerSec2  = Calibration.AUTON_COMBINED_ACCEL * Calibration.MAX_SPEED_INCHES_PER_S;
-        String label = String.format("autoSlideTo3D(%.0f, %.0f, %.0f)", xInches, yInches, headingDeg);
+        String label = String.format("autoSlideTo(%.0f, %.0f, %.0f)", xInches, yInches, headingDeg);
 
         while( opModeIsActive() && timesNotUp()
                 && (xyDistanceToGo > Calibration.AUTON_DIST_THRESHOLD
@@ -860,10 +819,66 @@ public class Auton_Basic extends LinearOpMode {
             rotationDegPerSec *= Math.signum(degreesToGo);
             double rotate = Localization.findRotateCommandDeg(rotationDegPerSec);
 
-            drive(forward, right, rotate);
+            chassis.drive(forward, right, rotate);
             telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", forward, right, rotate);
         }
-        drive(0,0,0);
+        chassis.drive(0,0,0);
+    }
+
+    /** Auto loop to smoothly drive to a desired X/Y position in a straight line using odometry.
+     - Assumes zero speed at beginning and end of operation.
+     - Locks heading to given value during operation.
+     - Keeps trying forever until within 1 inch of target.
+
+     NOTE: This is the old version and should no longer be used. It treated translation and rotation
+     separately so moves were uncoordinated and sometimes unpredictable.
+     */
+    void autoSlideTo_Legacy(double xInches, double yInches, double headingDeg)
+    {
+        double currentSpeed = 0;
+        double lastTime = runtime.seconds();
+        double distanceToGo = localization.distanceTo(xInches, yInches);
+        double degreesToGo = localization.diffFromHeadingDeg(headingDeg);
+        double speed_inchPerSec   = Calibration.AUTON_SLIDE_SPEED * Calibration.MAX_SPEED_INCHES_PER_S;
+        double accel_InchPerSec2  = Calibration.AUTON_ACCEL * Calibration.MAX_SPEED_INCHES_PER_S;
+        String label = String.format("autoSlideTo(%.1f, %.1f, %.1f)", xInches, yInches, headingDeg);
+        double currentRotateP = 0;
+
+        while( opModeIsActive() && timesNotUp()
+                && (distanceToGo > Calibration.AUTON_DIST_THRESHOLD
+                || Math.abs(degreesToGo) > Calibration.AUTON_ANGLE_THRESH) ){
+            beginLoop(label);
+
+            // Calculate timestep:
+            double now = runtime.seconds();
+            double dt = now - lastTime;
+            lastTime = now;
+
+            // Calculate new distance and heading to target:
+            distanceToGo = localization.distanceTo(xInches, yInches);
+            double headingToGo = localization.directionTo(xInches, yInches);
+
+            // Calculate max speed command for smooth _deceleration_ from this distance using kinematics equation:
+            double speedToGo_inchPerSec = Math.sqrt( 2 * accel_InchPerSec2 * distanceToGo );
+
+            // Use rate limiter to apply smooth _acceleration_ and cap to desired travel speed
+            currentSpeed = applyLimitsOneSided(speedToGo_inchPerSec, currentSpeed, accel_InchPerSec2, speed_inchPerSec, dt);
+
+            // Turn speed and heading into forward/rotate:
+            localization.convertSpeedDirection(currentSpeed, headingToGo);
+            double forward = Localization.findForwardCommand(localization.newForward);
+            double right = Localization.findRightCommand(localization.newRight);
+
+            // Keep rotation on target:
+            degreesToGo = localization.diffFromHeadingDeg(headingDeg);
+            double rotateP = -degreesToGo * Calibration.AUTON_ANGLE_GAIN_P;
+            currentRotateP = applyLimitsOneSided(rotateP, currentRotateP, Calibration.AUTON_ROTATE_ACCEL, Calibration.AUTON_ROTATE_SPEED, dt);
+
+            chassis.drive(forward, right, currentRotateP);
+            telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f",
+                    forward, right, currentRotateP);
+        }
+        chassis.drive(0,0,0);
     }
 
     /** Auto sequence to drain a flower. Must be already lines up with robot center AUTON_DIST_FLOWER inches from the wall.
@@ -948,11 +963,11 @@ public class Auton_Basic extends LinearOpMode {
             double pY = (originalY - localization.getY()) * Calibration.AUTON_POSITION_GAIN_P;
             localization.convertFieldRelative(pY, pX, rotate);
 
-            drive(localization.newForward, localization.newRight, rotate);
+            chassis.drive(localization.newForward, localization.newRight, rotate);
             telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f",
                     localization.newForward, localization.newRight, rotate);
         }
-        drive(0,0,0);
+        chassis.drive(0,0,0);
     }
     /** Auto loop to smoothly rotate to a desired heading (CCW degrees field-relative).
      - Assumes zero rotation speed at beginning and end of operation.
@@ -997,11 +1012,11 @@ public class Auton_Basic extends LinearOpMode {
             double rotate = Localization.findRotateCommand(Math.toRadians(currentDegPerSec));
 
             // Just ignore position drift:
-            drive(0, 0, rotate);
+            chassis.drive(0, 0, rotate);
             telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f",
                     0, 0, rotate);
         }
-        drive(0,0,0);
+        chassis.drive(0,0,0);
     }
 
     /** Attempt to align to APRIL tag and fire the catapult. Returns true if fire happens before abort time. */
@@ -1045,7 +1060,7 @@ public class Auton_Basic extends LinearOpMode {
             }
         }
         // Stop motors:
-        drive(0, 0, 0);
+        chassis.drive(0, 0, 0);
 
         setLEDTeamColor(); // Reset LED to team color after april alignment
 
@@ -1083,88 +1098,4 @@ public class Auton_Basic extends LinearOpMode {
         return aprilSensing.Detected;
     }
 
-    /*
-     *  Method to perform a relative move, based on encoder counts.
-     *  Encoders are not reset as the move is based on the current position.
-     *  Move will stop if any of three conditions occur:
-     *  1) Move gets to the desired position
-     *  2) Move runs out of time
-     *  3) Driver stops the OpMode running.
-     */
-    public void drivePosition(double speed, double timeoutS, double forward, double right, double rotate) {
-        int newFrontLeftTarget;
-        int newFrontRightTarget;
-        int newBackLeftTarget;
-        int newBackRightTarget;
-
-        // Ensure that the OpMode is still active
-        if (opModeIsActive()) {
-
-            // This calculates the power needed for each wheel based on the amount of forward,
-            // strafe right, and rotate
-            double frontLeftInches = forward + right + rotate;
-            double frontRightInches = forward - right - rotate;
-            double backRightInches = forward + right - rotate;
-            double backLeftInches = forward - right + rotate;
-
-            // Determine new target position, and pass to motor controller
-            newFrontLeftTarget = frontLeftDrive.getCurrentPosition() + (int)(frontLeftInches * Calibration.COUNTS_PER_INCH);
-            newBackLeftTarget = backLeftDrive.getCurrentPosition() + (int)(backLeftInches * Calibration.COUNTS_PER_INCH);
-            newFrontRightTarget = frontRightDrive.getCurrentPosition() + (int)(frontRightInches * Calibration.COUNTS_PER_INCH);
-            newBackRightTarget = backRightDrive.getCurrentPosition() + (int)(backRightInches * Calibration.COUNTS_PER_INCH);
-            frontLeftDrive.setTargetPosition(newFrontLeftTarget);
-            frontRightDrive.setTargetPosition(newFrontRightTarget);
-            backLeftDrive.setTargetPosition(newBackLeftTarget);
-            backRightDrive.setTargetPosition(newBackRightTarget);
-
-            // Turn On RUN_TO_POSITION
-            frontLeftDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-            frontRightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-            backLeftDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-            backRightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-
-            // reset the timeout time and start motion.
-            double start = runtime.seconds();
-            frontLeftDrive.setPower(Math.abs(speed));
-            frontRightDrive.setPower(Math.abs(speed));
-            backLeftDrive.setPower(Math.abs(speed));
-            backRightDrive.setPower(Math.abs(speed));
-
-
-            // keep looping while we are still active, and there is time left, and both motors are running.
-            // Note: We use (isBusy() && isBusy()) in the loop test, which means that when EITHER motor hits
-            // its target position, the motion will stop.  This is "safer" in the event that the robot will
-            // always end the motion as soon as possible.
-            // However, if you require that BOTH motors have finished their moves before the robot continues
-            // onto the next step, use (isBusy() || isBusy()) in the loop test.
-            while (opModeIsActive() &&
-                   (runtime.seconds()-start < timeoutS) &&
-                   (frontLeftDrive.isBusy() || frontRightDrive.isBusy() ||
-                     backLeftDrive.isBusy() || backRightDrive.isBusy()) ) {
-                beginLoop("drivePosition");
-
-                // Display it for the driver.
-                telemetry.addData("Running to",  " %7d :%7d", newFrontLeftTarget, newFrontRightTarget);
-                telemetry.addData("Currently at",  " at %7d :%7d",
-                                            frontLeftDrive.getCurrentPosition(), frontRightDrive.getCurrentPosition());
-                telemetry.update();
-            }
-            // Allow settling time for encoder position
-            sleep(250);
-
-            // Stop all motion;
-            frontLeftDrive.setPower(0);
-            frontRightDrive.setPower(0);
-            backLeftDrive.setPower(0);
-            backRightDrive.setPower(0);
-
-            // Turn off RUN_TO_POSITION
-            frontLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            frontRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            backLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            backRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-            //sleep(250);   // optional pause after each move.
-        }
-    }
 }

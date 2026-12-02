@@ -62,10 +62,6 @@ import java.util.List;
 //@Disabled
 public class Teleop_Standard extends OpMode {
     // Hardware objects declared here:
-    DcMotor frontLeftDrive;
-    DcMotor frontRightDrive;
-    DcMotor backLeftDrive;
-    DcMotor backRightDrive;
     DcMotor winchMotor;
     DcMotor intakeMotor1;
     DcMotor intakeMotor2;
@@ -73,11 +69,10 @@ public class Teleop_Standard extends OpMode {
     Servo ledIndicator, flowerBar;
 
     // Helper files:
-    private Distances         distances;
-    private AprilSensing      aprilSensing;
-    private Localization      localization;
-
-    // Constants:
+    private Distances       distances;
+    private AprilSensing    aprilSensing;
+    private Localization    localization;
+    private Chassis         chassis;
 
     // Winch state machine variables:
     private enum CatapultState { IDLE, WINDING, DOWN, LAUNCHING }
@@ -97,16 +92,11 @@ public class Teleop_Standard extends OpMode {
     private boolean redTeam = false, teamChosen = false;
     private static final String KEY_REDTEAM = "LastTeamRed";
 
-    // Rate limiting variables:
-    private double forwardLimited=0, rightLimited=0, rotateLimited=0, lastTime=0;
-
     // Other variables:
     private volatile Gamepad operatorGamepad; // Gamepad used for function buttons
-    double flowerBarPosition = 0.5;
     Dictionary<HardwareDevice, Double> cachedMotorPowers = new Hashtable<>();
     double LEDColor;
     private double lastLaunchCommand = 0;  // Timestamp used for waitingForLaunch()
-    private boolean lastRightStickButton = false;
 
     public double teamLEDColor(){
         return (teamColor().contains("BLUE")) ? Calibration.LED_BLUE : Calibration.LED_RED;
@@ -119,36 +109,23 @@ public class Teleop_Standard extends OpMode {
         intakeMotor2 = hardwareMap.get(DcMotor.class, "IntakeMotor2");
         winchMotor = hardwareMap.get(DcMotor.class, "WinchMotor");
         magnetSensor = hardwareMap.get(DigitalChannel.class, "MagSensor");
-        frontLeftDrive = hardwareMap.get(DcMotor.class, "FrontLeft");
-        frontRightDrive = hardwareMap.get(DcMotor.class, "FrontRight");
-        backLeftDrive = hardwareMap.get(DcMotor.class, "BackLeft");
-        backRightDrive = hardwareMap.get(DcMotor.class, "BackRight");
         ledIndicator = hardwareMap.get(Servo.class, "Indicator");
         flowerBar    = hardwareMap.get(Servo.class, "FlowerBar");
 
         // We set the left motors in reverse which is needed for drive trains where the left
         // motors are opposite to the right ones.
-        backLeftDrive.setDirection(DcMotor.Direction.REVERSE);
-        frontLeftDrive.setDirection(DcMotor.Direction.REVERSE);
         winchMotor.setDirection(DcMotor.Direction.REVERSE);
         intakeMotor1.setDirection(DcMotor.Direction.REVERSE);
         intakeMotor2.setDirection(DcMotor.Direction.REVERSE);
 
-        // Enable encoder velocity drive mode:
-        frontLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        frontRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
         // Make motors brake when stopping
-        frontRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        backLeftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        backRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        frontRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         winchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         winchMotor.setPower(0);
+
+        // Initialize the chassis motors:
+        chassis = new Chassis(hardwareMap, telemetry);
 
         // Initialize the distance sensing algorithm:
         distances = new Distances(hardwareMap, telemetry);
@@ -288,7 +265,7 @@ public class Teleop_Standard extends OpMode {
         // Decide how chassis should be controlled:
         if( waitingForLaunch() ){
             // When winch is launching, DO NOT MOVE THE ROBOT!
-            drive(0, 0, 0);
+            chassis.drive(0, 0, 0);
         }
         else if (gamepad1.right_bumper) {
             // Right bumper is now April tag AUTO AIMBOT MODE.
@@ -296,7 +273,7 @@ public class Teleop_Standard extends OpMode {
             aprilSensing.performSensing( forward, right, rotate, gamepad1.left_bumper );
             LEDColor = colorForAprilAlignment();
 
-            drive( aprilSensing.Forward, aprilSensing.Right, aprilSensing.Rotate );
+            chassis.drive( aprilSensing.Forward, aprilSensing.Right, aprilSensing.Rotate );
         }
         else {
             if (gamepad1.left_bumper) {
@@ -305,7 +282,7 @@ public class Teleop_Standard extends OpMode {
                 LEDColor = colorForAprilAlignment();
             }
             // Apply gamepad inputs commands:
-            drive(forward, right, rotate);
+            chassis.drive(forward, right, rotate);
         }
 
         /* ************* Winch State Machine *********** */
@@ -339,9 +316,6 @@ public class Teleop_Standard extends OpMode {
 
         // Send all telemetry to driver station:
         telemetry.update();
-
-        // Track previous loop time for rate calculations:
-        lastTime = time;
     }
 
     /** Helper function to set Flower Bar to down position */
@@ -499,23 +473,6 @@ public class Teleop_Standard extends OpMode {
         }
     }
 
-    // Use the AprilSensing class to detect and choose alignment commands, then apply them along with the LED color:
-    void AlineToAprilTag(boolean display_only, double forward, double right, double rotate)
-    {
-        // Perform the sensing
-        aprilSensing.performSensing(forward, right, rotate);
-        if( display_only ){
-            // Display only mode, pass through original commands.
-            drive(forward, right, rotate);
-        }
-        else {
-            // Alignment mode. Pass through the alignment algorithm:
-            drive(  aprilSensing.Forward,
-                    aprilSensing.Right,
-                    aprilSensing.Rotate);
-        }
-    }
-
     /** Set the LED color based on success/failure of most recent April tag detection/alignment */
     double colorForAprilAlignment(){
         if( aprilSensing.OnTarget ){
@@ -551,65 +508,8 @@ public class Teleop_Standard extends OpMode {
         double rightCorrected = right * Math.cos(distances.WallAngle_Rads) - forwardPID * Math.sin(distances.WallAngle_Rads);
         double forwardCorrected = forwardPID * Math.cos(distances.WallAngle_Rads) + right * Math.sin(distances.WallAngle_Rads);
 
-        drive(forwardCorrected, rightCorrected, rotatePID);
+        chassis.drive(forwardCorrected, rightCorrected, rotatePID);
         telemetry.addData("Forward PID", "%.2f", forwardPID);
         telemetry.addData("Rotate PID", "%.2f", rotatePID);
-    }
-
-    // This routine drives the robot field relative
-    private void driveFieldRelative(double forward, double right, double rotate) {
-        // First, convert direction being asked to drive to polar coordinates
-        double theta = Math.atan2(forward, right);
-        double r = Math.hypot(right, forward);
-
-        // Second, rotate angle by the angle the robot is pointing
-        theta = AngleUnit.normalizeRadians(theta - localization.getYawRadians());
-
-        // Third, convert back to Cartesian
-        double newForward = r * Math.sin(theta);
-        double newRight = r * Math.cos(theta);
-
-        // Finally, call the drive method with robot relative forward and right amounts
-        drive(newForward, newRight, rotate);
-    }
-
-    // Thanks to FTC16072 for sharing this code!!
-    public void drive(double forward, double right, double rotate)
-    {
-        double maxPower = 1;
-        double maxSpeed = 1;  // make this slower for outreaches
-
-
-        // Apply rate limits to smooth out robot motion:
-//        forwardLimited = applyRateLimit(forward, forwardLimited, Calibration.STICK_RATE_LIMIT);
-//        rightLimited   = applyRateLimit(right,   rightLimited,   Calibration.STICK_RATE_LIMIT);
-//        rotateLimited  = applyRateLimit(rotate,  rotateLimited,  Calibration.STICK_RATE_LIMIT);
-        forwardLimited = forward;
-        rightLimited = right;
-        rotateLimited = rotate;
-
-        // This calculates the power needed for each wheel based on the amount of forward,
-        // strafe right, and rotate
-        double frontLeftPower = forwardLimited + rightLimited + rotateLimited;
-        double frontRightPower = forwardLimited - rightLimited - rotateLimited;
-        double backRightPower = forwardLimited + rightLimited - rotateLimited;
-        double backLeftPower = forwardLimited - rightLimited + rotateLimited;
-
-
-        // This is needed to make sure we don't pass > 1.0 to any wheel
-        // It allows us to keep all the motors in proportion to what they should
-        // be and not get clipped
-        maxPower = Math.max(maxPower, Math.abs(frontLeftPower));
-        maxPower = Math.max(maxPower, Math.abs(frontRightPower));
-        maxPower = Math.max(maxPower, Math.abs(backRightPower));
-        maxPower = Math.max(maxPower, Math.abs(backLeftPower));
-
-        // We multiply by maxSpeed so that it can be set lower for outreaches
-        // When a young child is driving the robot, we may not want to allow full
-        // speed.
-        setPowerCached(frontLeftDrive, maxSpeed * (frontLeftPower / maxPower));
-        setPowerCached(frontRightDrive, maxSpeed * (frontRightPower / maxPower));
-        setPowerCached(backLeftDrive, maxSpeed * (backLeftPower / maxPower));
-        setPowerCached(backRightDrive, maxSpeed * (backRightPower / maxPower));
     }
 }

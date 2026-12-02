@@ -114,7 +114,7 @@ public class Utility_DistanceCal extends Auton_Basic {
             }
             // Keep rotation on target:
             double rotate = localization.getHeadingDeg() * ANGLE_P;
-            drive(currentForward, currentRight, rotate);
+            chassis.drive(currentForward, currentRight, rotate);
             telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", currentForward, currentRight, rotate);
         }
 

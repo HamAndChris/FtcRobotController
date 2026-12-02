@@ -58,9 +58,9 @@ public class Auton_High_Side extends Auton_Basic {
         // Step 1: move forward a few inches
         while(opModeIsActive() && distances.WallDist_inches < Calibration.AUTON_DIST_STEP1 && runtime.seconds() < 3) {
             beginLoop("Step 1 (Move forward)");
-            drive(0.3, 0, 0);
+            chassis.drive(0.3, 0, 0);
         }
-        drive(0, 0, 0);
+        chassis.drive(0, 0, 0);
 
         // step 2: line up to April Tag while we wait for hive to tip (or 25 seconds)
         while( opModeIsActive() && runtime.seconds() < 25 ) {
@@ -73,7 +73,7 @@ public class Auton_High_Side extends Auton_Basic {
                 break;
             }
         }
-        drive(0, 0, 0);
+        chassis.drive(0, 0, 0);
         setLEDTeamColor(); // Reset LED to team color after april alignment
 
         // Step 3: Wait for catapult to finish launching
@@ -84,7 +84,7 @@ public class Auton_High_Side extends Auton_Basic {
         // Step 4: Rotate 90 degrees to the right, so dual distance sensors face the left wall
         while( opModeIsActive() && timesNotUp() && localization.getClockwiseAngle() < 90 ){
             beginLoop("Step 4 (Turn Right)");
-            drive(0, -Calibration.AUTON_STRAFE_SPEED/2, Calibration.AUTON_ROTATE_SPEED); // Rotate right while still strafing left
+            chassis.drive(0, -Calibration.AUTON_STRAFE_SPEED/2, Calibration.AUTON_ROTATE_SPEED); // Rotate right while still strafing left
         }
 
 //        // Step 5: Strafe along driver wall until we're 1 meter from the left wall'

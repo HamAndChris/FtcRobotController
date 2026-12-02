@@ -53,8 +53,8 @@ public class Utility_RotationCal extends Auton_Basic {
         double coeff = 0.95;
         while(opModeIsActive()){
             beginLoop("Rotating");
-            double rotate = localization.findRotateCommand(ROTATE_RADPS);
-            drive(0, 0, rotate);
+            double rotate = Localization.findRotateCommand(ROTATE_RADPS);
+            chassis.drive(0, 0, rotate);
 
             // Apply IIR filter to IMU measured rotation:
             avgRot = avgRot * coeff + localization.getOmega() * (1 - coeff);
