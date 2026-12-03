@@ -395,15 +395,18 @@ public class Auton_Basic extends LinearOpMode {
 
     // Use the AprilSensing class to detect and choose alignment commands, then apply them along with the LED color:
     void AlineToAprilTag(double forward, double right, double rotate) {
-        aprilSensing.performSensing(forward, right, rotate);
+        aprilSensing.performSensing(forward, right, rotate, Calibration.AUTON_SUPER_ALIGN);
         chassis.drive(  aprilSensing.Forward,
-                aprilSensing.Right,
-                aprilSensing.Rotate);
+                        aprilSensing.Right,
+                        aprilSensing.Rotate);
         if( aprilSensing.OnTarget ){
-            setPositionCached(ledIndicator, Calibration.LED_READY_TO_FIRE);
+            setLED( Calibration.LED_READY_TO_FIRE );
         }
         else if( aprilSensing.Detected ){
-            setPositionCached(ledIndicator, Calibration.LED_AIMING);
+            setLED( Calibration.LED_AIMING );
+        }
+        else {
+            setLEDTeamColor();
         }
     }
     

@@ -49,6 +49,8 @@ public final class Calibration
     public static final double AUTON_DIST_FLOWER_APPROACH = 20;
     /** Inches: Travel distance to drain flowers (subtract from FLOWER_APPROACH to get distance from wall) */
     public static final double AUTON_DIST_FLOWER_DRAIN = 8;
+    /** True/false: Whether to always strafe to the center of the hive before firing */
+    public static final boolean AUTON_SUPER_ALIGN = true;
 
     // Autonomous motion profiling calibrations:
 

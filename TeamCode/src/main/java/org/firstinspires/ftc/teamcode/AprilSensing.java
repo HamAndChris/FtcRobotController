@@ -145,13 +145,15 @@ public class AprilSensing {
                     applyAlignmentControlLoop(clusterDet, right, superAlign);
 
                     // Apply threshold to determine if we are on target enough to fire:
-                    if( Math.abs(Rotate) < 0.05 && Math.abs(Forward) < 0.05 ){
+                    if( Math.abs(Rotate) < 0.05 && Math.abs(Forward) < 0.05 && Math.abs(Right) < 0.05 ){
                         OnTarget = true;
 
                         // If the robot pose is also a good reading, go ahead and update localization!
                         if( robotPoseValid(clusterDet) ){
                             localization.setPose(pos.x, pos.y, orx.getYaw() + 90); // Reported reference frame is rotated 90 for some reason
-                            telemetry.addLine("Location Updated!");
+                            telemetry.addLine("On Target and Location Updated!");
+                        } else {
+                            telemetry.addLine("On Target!");
                         }
                     }
                 }
@@ -179,7 +181,7 @@ public class AprilSensing {
         double tangential;
         if( superAlign ){
             // Tangential speed control loop:
-            tangential = (Calibration.APRIL_TARGET_YAW - (clusterDet.ftcPose.yaw - clusterDet.ftcPose.bearing))
+            tangential = -(Calibration.APRIL_TARGET_YAW - trueYawPositionDeg(clusterDet))
                     * Calibration.APRIL_YAW_GAIN_P;
         }
         else if( ALLOW_STRAFING_IN_ALIGNMENT  ) {
@@ -200,7 +202,9 @@ public class AprilSensing {
         double extraRadsPerSec = angularRateAboutTag(clusterDet);
         Rotate += Localization.findRotateCommand(extraRadsPerSec);
 
-        telemetry.addData("Forward/Right/Rotate", "%3.2f / %3.2f / %3.2f", Forward, Right, Rotate);
+        if( telemetry != null ) {
+            telemetry.addData("Forward/Right/Rotate", "%3.2f / %3.2f / %3.2f", Forward, Right, Rotate);
+        }
     }
 
     /** Determine whether it is safe to use this April tag cluster to update field position */
@@ -209,7 +213,7 @@ public class AprilSensing {
         Position pos = cluster.robotPose.getPosition();
         YawPitchRollAngles orx = cluster.robotPose.getOrientation();
         return cluster.percentClusterFound > 74   // At least 3 APRIL tags are detected
-                && Math.abs(pos.z) < 6            // Valid robot pose (near the floor)
+                && Math.abs(pos.z) < 8            // Valid robot pose (near the floor)
                 && Math.abs(orx.getPitch()) < 5   // Valid robot pose (robot upright)
                 && Math.abs(orx.getRoll()) < 5;   // Valid robot pose (robot upright)
     }
@@ -217,11 +221,7 @@ public class AprilSensing {
     /** Calculate the robot's translational speed orthogonal to the radius to the tag (inch/sec, CCW = positive) */
     double tangentialSpeedAboutTag(AprilTagClusterDetection det){
         // Use built-in pose estimation which includes the camera position on robot
-        double xDiff = det.metadata.fieldPosition.get(0) - det.robotPose.getPosition().x;
-        double yDiff = det.metadata.fieldPosition.get(1) - det.robotPose.getPosition().y;
-        double xyBearing = Math.atan2(yDiff, xDiff);
-        double heading = det.robotPose.getOrientation().getYaw(AngleUnit.RADIANS) + Math.PI/2;
-        double headingDiff = xyBearing - heading;
+        double headingDiff = trueBearing(det);
 
         double xVel = localization.getRobotVx();
         double yVel = localization.getRobotVy();
@@ -251,13 +251,25 @@ public class AprilSensing {
 //        return Math.cos(elevation) * det.ftcPose.range + Calibration.APRIL_CAMERA_POS_Y;
     }
 
-    /** Calculate the "true bearing" from robot to the detection. Includes camera position offset */
+    /** Calculate the "true bearing" from robot to the detection, in radians. Includes camera position offset */
     double trueBearing(AprilTagClusterDetection det){
         double xDiff = det.metadata.fieldPosition.get(0) - det.robotPose.getPosition().x;
         double yDiff = det.metadata.fieldPosition.get(1) - det.robotPose.getPosition().y;
         double xyBearing = Math.atan2(yDiff, xDiff);
         double heading = det.robotPose.getOrientation().getYaw(AngleUnit.RADIANS) + Math.PI/2;
         return AngleUnit.normalizeRadians(xyBearing - heading);
+    }
+
+    /** Calculate the "true yaw" from detection to the robot (angular position around the detection). Includes camera position offset */
+    double trueYawPositionDeg(AprilTagClusterDetection det){
+        double xDiff = det.robotPose.getPosition().x - det.metadata.fieldPosition.get(0);
+        double yDiff = det.robotPose.getPosition().y - det.metadata.fieldPosition.get(1);
+        // Hack to normalize angles based on tag direction. If we're on the left of the tag, flip around to the other side.
+        if( xDiff < 0 ){
+            xDiff = -xDiff;
+            yDiff = -yDiff;
+        }
+        return Math.toDegrees( AngleUnit.normalizeRadians(Math.atan2(yDiff, xDiff)) );
     }
 
     /** Determine whether the detected hive is in the "up" position */

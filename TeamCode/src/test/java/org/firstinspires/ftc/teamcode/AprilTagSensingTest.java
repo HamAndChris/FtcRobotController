@@ -76,15 +76,15 @@ public class AprilTagSensingTest {
         double head = Math.toDegrees(Math.atan2(tagY, tagX));
 
         double[][] testCases = {
-                // ID, RobotX, RobotY, RobotHeading, VelFwd, VelLeft, TrueBearing, TangentialSpeed
-                { 30,  0,           0,            0,      0,       0,        head,        0}, // Red scoring, from origin
-                { 30,  0,           0,         head,      0,       0,           0,        0}, // Red scoring, from origin, pointed at hive
-                { 30,  0,        tagY,            0,     10,       0,           0,        0}, // Red scoring, driving straight at hive
-                { 30,  0,        tagY,            0,      0,      10,           0,      -10}, // Red scoring, strafing
-                { 30,  tagX-20,  tagY,           45,     10,       0,         -45,  -7.0711}, // Red scoring, forward at 45 degrees (CW)
-                { 30,  tagX-20,  tagY,          -45,     10,       0,          45,   7.0711}, // Red scoring, forward at -45 degrees (CCW)
-                { 30,  tagX-20,  tagY,          135,     10,       0,        -135,  -7.0711}, // Red scoring, forward at 135 degrees (CW)
-                { 30,  tagX-20,  tagY,          135,      0,     -10,        -135,  -7.0711}  // Red scoring, strafing at 135 degrees (CCW)
+                // ID, RobotX, RobotY, RobotHeading, VelFwd, VelLeft, TrueBear, TangSpeed
+                { 30,  0,           0,            0,      0,       0,     head,         0}, // Red scoring, from origin
+                { 30,  0,           0,         head,      0,       0,        0,         0}, // Red scoring, from origin, pointed at hive
+                { 30,  0,        tagY,            0,     10,       0,        0,         0}, // Red scoring, driving straight at hive
+                { 30,  0,        tagY,            0,      0,      10,        0,       -10}, // Red scoring, strafing
+                { 30,  tagX-20,  tagY,           45,     10,       0,      -45,   -7.0711}, // Red scoring, forward at 45 degrees (CW)
+                { 30,  tagX-20,  tagY,          -45,     10,       0,       45,    7.0711}, // Red scoring, forward at -45 degrees (CCW)
+                { 30,  tagX-20,  tagY,          135,     10,       0,     -135,   -7.0711}, // Red scoring, forward at 135 degrees (CW)
+                { 30,  tagX-20,  tagY,          135,      0,     -10,     -135,   -7.0711}  // Red scoring, strafing at 135 degrees (CCW)
         };
         for (double[] tc : testCases) {
             AprilTagClusterMetadata metadata = library.lookupCluster((int)tc[0]);
@@ -118,20 +118,37 @@ public class AprilTagSensingTest {
     /** Test the control loop logic so everything is at least the right direction */
     @Test public void testControlLoop(){
         AprilTagLibrary library = CustomAprilTagGameDatabase.getBioBuzzTagLibrary();
-        AprilTagClusterMetadata redScoring = library.lookupCluster(30);
-        AprilTagPoseFtc ftcPose = new AprilTagPoseFtc(0, 0, 0, 0, 0, 0, 0, 0, 0);
         AprilTagPoseRaw rawPose = new AprilTagPoseRaw(0, 0, 0, null);
         double tagY = CustomAprilTagGameDatabase.CLUSTER_Y;
         double tagX = CustomAprilTagGameDatabase.FIELD_CENTER_X - CustomAprilTagGameDatabase.CLUSTER_X_OFFSET;
-        double head = Math.toDegrees(Math.atan2(tagY, tagX));
-        double range = 60; // Rather than calculating what range would really be for each point
 
         double[][] testCases = {
-                // ID, RobotX, RobotY, RobotHeading, VelFwd, VelLeft, Forward, Right, Rotate
-                { 30,       0,      0,            0,      0,       0,        0,        0}, // Red scoring, from origin
-                { 30, tagX-20,   tagY,          135,      0,     -10,        -135,  -7.0711}  // Red scoring, strafing at 135 degrees (CCW)
+                // ID, Pitch,  Roll,   Yaw, Range, Bearing, Elevation,  BotX, BotY, BotYaw, Fwd, Right, Rotate
+                {  30,   8.8, -16.9, -13.5,  54.9,    -1.2,       4.9,  24.8, 46.8,   23.0,   1,   -1,      1}, // 12/1/26: Red scoring. Aimed left, off angle to right. Should slide left, rotate right
+                {  34,  13.5,  -7.6,  -8.7,  58.2,    12.5,       1.6, 127.3, 80.3,  192.3,   1,   -1,     -1}, // 12/1/26: Red audience. Aimed right, off angle to right. Should slide left, rotate left
+                {  34,  13.1,   7.3,  -0.8,  53.6,     1.7,       5.4, 125.6, 56.7,  173.9,  -1,    1,     -1}, // 12/1/26: Red audience. Aimed right, off angle to left. Should slide right, rotate left
         };
         for (double[] tc : testCases) {
+            double pitch=tc[1], roll=tc[2], yaw=tc[3], range=tc[4], bearing=tc[5], elevation=tc[6];
+            double robotX=tc[7], robotY=tc[8], robotYaw=tc[9];
+            double expectedFwd=tc[10], expectedRight=tc[11], expectedRotate=tc[12];
+            AprilTagClusterMetadata metadata = library.lookupCluster((int)tc[0]);
+            AprilTagPoseFtc ftcPose = new AprilTagPoseFtc(0, 0, 0, yaw, pitch, roll, range, bearing, elevation);
+            Pose3D robotPose = new Pose3D(
+                    new Position(DistanceUnit.INCH, robotX, robotY, 0, 0),
+                    new YawPitchRollAngles(AngleUnit.DEGREES, tc[9] - 90, 0, 0, 0));
+            AprilTagClusterDetection det = new AprilTagClusterDetection(100, metadata, DistanceUnit.INCH, ftcPose, rawPose, robotPose, 0);
+
+            // Run detection through control loop:
+            aprilSensing.applyAlignmentControlLoop(det, 0, true);
+            double yawPos = aprilSensing.trueYawPositionDeg(det);
+            String msg = String.format("ApplyControlLoop, PRY: %.1f %.1f %.1f (deg), RBE: %.1f %.1f %.1f (in,in,deg), Robot: %.1f %.1f %.1f (in,in,deg), TrueYaw: %.1f deg",
+                    pitch, roll, yaw, range, bearing, elevation, robotX, robotY, robotYaw, yawPos);
+            assertAll( msg,
+                    () -> assertEquals(expectedFwd, Math.signum(aprilSensing.Forward), "Forward sign"),
+                    () -> assertEquals(expectedRight, Math.signum(aprilSensing.Right), "Right sign"),
+                    () -> assertEquals(expectedRotate, Math.signum(aprilSensing.Rotate), "Rotate sign")
+            );
         }
 
     }
