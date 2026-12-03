@@ -58,7 +58,7 @@ import java.util.List;
  * Remove or comment out the @Disabled line to add this OpMode to the Driver Station OpMode list
  *
  */
-@TeleOp(name = "Teleop: Standard", group = "Robot")
+@TeleOp(name = "Standard", group = "A")
 //@Disabled
 public class Teleop_Standard extends OpMode {
     // Hardware objects declared here:

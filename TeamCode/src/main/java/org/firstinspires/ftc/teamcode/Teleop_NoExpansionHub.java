@@ -41,7 +41,7 @@ import java.util.*;
  * other fault occurs which does not allow usage of the Standard teleoperation OpMode.
  *
  */
-@TeleOp(name = "Teleop: Chassis Only", group = "Robot")
+@TeleOp(name = "Chassis Only", group = "B")
 //@Disabled
 public class Teleop_NoExpansionHub extends OpMode
 {
