@@ -26,6 +26,7 @@ public final class Calibration
     public static final double APRIL_DIST_GAIN_P     = 0.1;    // MotorSpeed/Inch: Forward control loop
     public static final double APRIL_YAW_GAIN_P      = 0.05;   // MotorSpeed/Deg: Strafing control loop
     public static final double APRIL_BEARING_GAIN_P  = 0.05;   // MotorSpeed/Deg: Rotation control loop
+    public static final double APRIL_FXFY_CORRECTION = 0.909;  // Ratio: Correction factor for camera calibration to fix detection distance
     public static final double APRIL_CAMERA_INCLINE  = 38;     // Degrees: How far below vertical camera is aimed (inclinometer on face of camera body)
     public static final double APRIL_CAMERA_HEIGHT   = 12.125;// Inches: Height of camera lens above ground
     public static final double APRIL_CAMERA_POS_Y    = 8.5;   // Inches: Y distance (fwd/back) from robot center to camera lens

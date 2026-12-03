@@ -55,6 +55,11 @@ public class AprilSensing {
             aprilTag = null;
             visionPortal = null;
         } else {
+            // Adjust camera intrinsics provided by GoBilda to match observed measurements
+            double fx = 908.758 * Calibration.APRIL_FXFY_CORRECTION;
+            double fy = 908.758 * Calibration.APRIL_FXFY_CORRECTION;
+            double cx = 696.345;
+            double cy = 376.979;
             // Create the AprilTag processor.
             aprilTag = new AprilTagProcessor.Builder()
                     // The following default settings are available to un-comment and edit as needed.
@@ -68,8 +73,7 @@ public class AprilSensing {
                     // == CAMERA CALIBRATION ==
                     // If you do not manually specify calibration parameters, the SDK will attempt
                     // to load a predefined calibration for your camera.
-                    .setLensIntrinsics(908.758f, 908.758f, 696.345f, 376.979f) // Should be able to comment this out if the XML file worked
-                    // ... these parameters are fx, fy, cx, cy
+                    .setLensIntrinsics(fx, fy, cx, cy)
 
                     // Set the camera location so we can use robotPose:
                     .setCameraPose(cameraPosition, cameraOrientation)
