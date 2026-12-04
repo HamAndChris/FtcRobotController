@@ -42,6 +42,42 @@ public class LocalizationTest {
         assertNotEquals(rotate, result, String.format("Rotating %.1f deg/s", Math.toDegrees(rate)));
     }
 
+    @Test public void testSetPoseFiltered() {
+        double[][] testCases = {
+                // oldX, oldY, oldHead, newX, newY, newHead, confidence, resultX, resultY, resultHead
+                {     0,    0,       0,   10,   10,      10,        0.1,       1,       1,          1},
+                {    10,   10,      10,  -10,  -10,     -10,        0.1,       8,       8,          8},
+                {    10,   10,      10,  -10,  -10,     -10,        0.5,       0,       0,          0},
+                {     0,    0,     179,    0,    0,    -179,        0.1,       0,       0,      179.2},
+                {     0,    0,     179,    0,    0,    -179,        0.9,       0,       0,     -179.2},
+        };
+        for (double[] tc : testCases) {
+            double oldX = tc[0];
+            double oldY = tc[1];
+            double oldHead = tc[2];
+            double newX = tc[3];
+            double newY = tc[4];
+            double newHead = tc[5];
+            double conf = tc[6];
+            double expX = tc[7];
+            double expY = tc[8];
+            double expHead = tc[9];
+            localization.setPose(oldX, oldY, oldHead);
+            localization.setPoseFiltered(newX, newY, newHead, conf);
+            double resX = localization.getX();
+            double resY = localization.getY();
+            double resHead = localization.getHeadingDeg();
+            String msg = String.format("setPoseFiltered, Old: %.1f %.1f %.1f, New: %.1f %.1f %.1f (in,in,deg), Confidence: %.1f ",
+                    oldX, oldY, oldHead, newX, newY, newHead, conf);
+            assertAll( msg,
+                    () -> assertEquals(expX, resX, 1e-6, "X"),
+                    () -> assertEquals(expY, resY, 1e-6, "Y"),
+                    () -> assertEquals(expHead, resHead, 1e-6, "Heading")
+            );
+        }
+
+    }
+
     @Test public void testSnapTo() {
         assertEquals(0, localization.getHeadingSnappedTo(90), TOLERANCE, "Snap 0 to 90");
         localization.setHeadingDeg(46);

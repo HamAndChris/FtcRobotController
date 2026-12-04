@@ -197,25 +197,43 @@ public class Localization {
     }
     // ----------------------- Setting the pose -----------------------
 
-    public void setPose(double xInches, double yInches, double headingDeg) {
-        setPose(new Pose2D(DistanceUnit.INCH, xInches, yInches, AngleUnit.DEGREES, headingDeg));
+    public void setPose(Pose2D p) {
+        setPose(p.getX(DistanceUnit.INCH), p.getY(DistanceUnit.INCH), p.getHeading(AngleUnit.DEGREES));
     }
 
     /** Set the robot's pose (start of auto, wall-alignment reset, AprilTag correction, etc.). */
-    public void setPose(Pose2D p) {
-        lastFl = frontLeft.getCurrentPosition();
-        lastFr = frontRight.getCurrentPosition();
-        lastBl = backLeft.getCurrentPosition();
-        lastBr = backRight.getCurrentPosition();
+    public void setPose(double xInches, double yInches, double headingDeg) {
+        if( frontLeft != null ) {
+            lastFl = frontLeft.getCurrentPosition();
+            lastFr = frontRight.getCurrentPosition();
+            lastBl = backLeft.getCurrentPosition();
+            lastBr = backRight.getCurrentPosition();
+        }
 
         // Uses the yaw cached by the most recent update(); no IMU read here.
         //headingOffset = wrapAngle(p.getHeading(AngleUnit.RADIANS) - rawYaw);
 
-        x = p.getX(DistanceUnit.INCH);
-        y = p.getY(DistanceUnit.INCH);
-        setHeadingDeg( p.getHeading(AngleUnit.DEGREES) );
+        x = xInches;
+        y = yInches;
+        setHeadingDeg( headingDeg);
         lastTimeNs = System.nanoTime();
         robotVxInPerSec = robotVyInPerSec = omegaRadPerSec = 0;
+    }
+
+    /** Update the robot's pose, averaged with the previous pose.
+     *
+     * @param xInches       New X position in inches
+     * @param yInches       New Y position in inches
+     * @param headingDeg    New heading in inches
+     * @param confidence    Confidence ratio (1.0 = 100% new position, 0.0 = 100% old position)
+     */
+    public void setPoseFiltered(double xInches, double yInches, double headingDeg, double confidence) {
+        x += (xInches - x) * confidence;
+        y += (yInches - y) * confidence;
+        double headingDiff = wrapAngle(Math.toRadians(headingDeg) - heading);
+        heading = wrapAngle(heading + headingDiff * confidence);
+        headingOffset = wrapAngle(heading - rawYaw);
+        lastHeading = heading;
     }
 
     /** Set the robot heading in radians, preserving X/Y position. */

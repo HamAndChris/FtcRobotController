@@ -34,6 +34,7 @@ public final class Calibration
     public static final double APRIL_CAMERA_HEIGHT   = 12.125;// Inches: Height of camera lens above ground
     public static final double APRIL_CAMERA_POS_Y    = 8.5;   // Inches: Y distance (fwd/back) from robot center to camera lens
     public static final double APRIL_CAMERA_POS_X    = 3.9;   // Inches: X distance (right/left) from robot center to camera lens
+    public static final double APRIL_POSE_CONFIDENCE = 0.25;  // Filter Ratio: How strongly to update the robot location from tags (1.0 for instant, 0.0 for none)
     public static final double APRIL_HIVE_MIN_HEIGHT = 53;    // Inches: How high the hive opening center must be to consider it "tipped up"
 
     //========================== Autonomous Behavior Calibrations ================================//
@@ -54,7 +55,7 @@ public final class Calibration
     /** Inches: Travel distance to drain flowers (subtract from FLOWER_APPROACH to get distance from wall) */
     public static final double AUTON_FLOWER_DIST_DRAIN = 8;
     /** Seconds: How long to hold with bar inside flower */
-    public static final double AUTON_FLOWER_PAUSE_INNER = 2;
+    public static final double AUTON_FLOWER_PAUSE_INNER = 1.5;
     /** Seconds: How long to hold with bar outside flower */
     public static final double AUTON_FLOWER_PAUSE_OUTER = 1;
     /** True/false: Whether to always strafe to the center of the hive before firing */

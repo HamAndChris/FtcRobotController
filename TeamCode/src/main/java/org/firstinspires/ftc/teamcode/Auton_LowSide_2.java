@@ -68,17 +68,14 @@ public class Auton_LowSide_2 extends Auton_Basic {
         // If we have time, try to drain the flower and shoot again
         if( runtime.seconds() < 15 ) {
             // step 3 turn around and approach flower
-            autoSlideToLeftFlower();
+            flowerBarDown();
+            autoSlideToAbout(Poses.LEFT_FLOWER);
 
             // step 4: Turn on intake and drain flower
             autoDrainFlower();
 
-            // step 5: Turn back around towards hive
-            autoSlideToAbout(Poses.LEFT_FIRING);
-            intakeOff();
-
-            // step 6: try to fire again
-            autoAlignAndFire(27);
+            // step 5: Turn back around towards hive, and align and fire immediately
+            auto360NoScope(Poses.LEFT_FIRING);
         }
 
         // Slide over towards parking zone and rotate 90 so back faces driver wall:

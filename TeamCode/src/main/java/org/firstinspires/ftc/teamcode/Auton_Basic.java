@@ -861,12 +861,12 @@ public class Auton_Basic extends LinearOpMode {
     void autoDrainFlower()
     {
         //double heading = localization.getHeadingSnappedTo(90);
-        double heading = localization.getHeadingDeg();
-        double startX = localization.getX();
-        double startY = localization.getY();
-
-        double drainX = startX + Math.cos(Math.toRadians(heading)) * Calibration.AUTON_FLOWER_DIST_DRAIN;
-        double drainY = startY + Math.sin(Math.toRadians(heading)) * Calibration.AUTON_FLOWER_DIST_DRAIN;
+//        double heading = localization.getHeadingDeg();
+//        double startX = localization.getX();
+//        double startY = localization.getY();
+//
+//        double drainX = startX + Math.cos(Math.toRadians(heading)) * Calibration.AUTON_FLOWER_DIST_DRAIN;
+//        double drainY = startY + Math.sin(Math.toRadians(heading)) * Calibration.AUTON_FLOWER_DIST_DRAIN;
 
         // Flower bar should already be down, but if not, wait for it now:
         if( !isFlowerBarDown() ) {

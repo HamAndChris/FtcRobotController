@@ -128,28 +128,30 @@ public class AprilSensing {
             if (detection instanceof AprilTagClusterDetection) {
                 AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
                 String name = clusterDet.metadata.name;
-                telemetry.addData("\n==== Tag Cluster", "%s, (%d %%)", name, clusterDet.percentClusterFound);
-                telemetry.addData("XYZ", "%6.1f %6.1f %6.1f  (inch)", detection.ftcPose.x, detection.ftcPose.y, detection.ftcPose.z);
-                telemetry.addData("PRY","%6.1f %6.1f %6.1f  (deg)", detection.ftcPose.pitch, detection.ftcPose.roll, detection.ftcPose.yaw);
-                telemetry.addData("RBE","%6.1f %6.1f %6.1f  (inch, deg, deg)", detection.ftcPose.range, detection.ftcPose.bearing, detection.ftcPose.elevation);
-                Position pos = detection.robotPose.getPosition();
-                YawPitchRollAngles orx = detection.robotPose.getOrientation();
-                telemetry.addData("Robot","XYZ %6.1f %6.1f %6.1f RPY %6.1f %6.1f %6.1f",
-                        pos.x, pos.y, pos.z, orx.getRoll(), orx.getPitch(), orx.getYaw() + 90); // Reported reference frame is rotated 90 for some reason
-                // Debugging: also print hive field position
-                //telemetry.addData("Hive Pos","XYZ %s", clusterDet.metadata.fieldPosition);
-                //telemetry.addData("Hive Quat","%s", clusterDet.metadata.fieldOrientation);
-                telemetry.addData("Tag Height", "%.1f", detectionHeight(clusterDet));
 
                 // Find the hive that's the correct color, and tipped upwards (not upside down)
                 if( name.contains(TeamColor) && hiveIsTippedUp(clusterDet) ){
                     Detected = true;
+                    telemetry.addData("\n==== Tag Cluster", "%s, (%d %%)", name, clusterDet.percentClusterFound);
+                    telemetry.addData("XYZ", "%6.1f %6.1f %6.1f  (inch)", detection.ftcPose.x, detection.ftcPose.y, detection.ftcPose.z);
+                    telemetry.addData("PRY","%6.1f %6.1f %6.1f  (deg)", detection.ftcPose.pitch, detection.ftcPose.roll, detection.ftcPose.yaw);
+                    telemetry.addData("RBE","%6.1f %6.1f %6.1f  (inch, deg, deg)", detection.ftcPose.range, detection.ftcPose.bearing, detection.ftcPose.elevation);
+                    Position pos = detection.robotPose.getPosition();
+                    YawPitchRollAngles orx = detection.robotPose.getOrientation();
+                    telemetry.addData("Robot","XYZ %6.1f %6.1f %6.1f RPY %6.1f %6.1f %6.1f",
+                            pos.x, pos.y, pos.z, orx.getRoll(), orx.getPitch(), orx.getYaw() + 90); // Reported reference frame is rotated 90 for some reason
+                    // Debugging: also print hive field position
+                    //telemetry.addData("Hive Pos","XYZ %s", clusterDet.metadata.fieldPosition);
+                    //telemetry.addData("Hive Quat","%s", clusterDet.metadata.fieldOrientation);
+                    telemetry.addData("Tag Height", "%.1f", detectionHeight(clusterDet));
 
                     // Apply the control loop to it! (this is a separate function now so it can be unit tested)
                     applyAlignmentControlLoop(clusterDet, right, superAlign);
 
+                    // Update the robot's position estimate if we're not moving too much:
                     if( robotPoseValid(clusterDet) && Math.abs(Rotate) < 0.15 && Math.abs(Forward) < 0.15 && Math.abs(Right) < 0.15 ) {
-                        localization.setPose(pos.x, pos.y, orx.getYaw() + 90); // Reported reference frame is rotated 90 for some reason
+                        // Note: Reported reference frame is rotated 90 for some reason
+                        localization.setPoseFiltered(pos.x, pos.y, orx.getYaw() + 90, Calibration.APRIL_POSE_CONFIDENCE); // Use some light filtering
                         telemetry.addLine("Location Updated!");
                     }
 
@@ -163,9 +165,9 @@ public class AprilSensing {
         }   // end for() loop
 
         // Add "key" information to telemetry
-        telemetry.addLine("\nkey:\nXYZ = X (Right), Y (Forward), Z (Up) dist.");
-        telemetry.addLine("PRY = Pitch, Roll & Yaw (XYZ Rotation)");
-        telemetry.addLine("RBE = Range, Bearing & Elevation");
+//        telemetry.addLine("\nkey:\nXYZ = X (Right), Y (Forward), Z (Up) dist.");
+//        telemetry.addLine("PRY = Pitch, Roll & Yaw (XYZ Rotation)");
+//        telemetry.addLine("RBE = Range, Bearing & Elevation");
     }   // end method telemetryAprilTag()
 
     /** Apply alignment control loops to the detected tag cluster */
