@@ -204,6 +204,11 @@ public class AprilSensing {
         double extraRadsPerSec = angularRateAboutTag(clusterDet);
         Rotate += Localization.findRotateCommand(extraRadsPerSec);
 
+        // Limit maximum values
+        Forward = Math.max( Math.min(Forward, Calibration.APRIL_MAX_FORWARD), -Calibration.APRIL_MAX_FORWARD );
+        Right   = Math.max( Math.min(Right,   Calibration.APRIL_MAX_RIGHT),   -Calibration.APRIL_MAX_RIGHT );
+        Rotate  = Math.max( Math.min(Rotate,  Calibration.APRIL_MAX_ROTATE),  -Calibration.APRIL_MAX_ROTATE );
+
         if( telemetry != null ) {
             telemetry.addData("Forward/Right/Rotate", "%3.2f / %3.2f / %3.2f", Forward, Right, Rotate);
         }

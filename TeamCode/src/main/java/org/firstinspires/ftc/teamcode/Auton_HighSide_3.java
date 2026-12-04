@@ -64,8 +64,9 @@ public class Auton_HighSide_3 extends Auton_Basic {
         // Step 1 line up and fire while also moving forward a few inches
         autoAlignAndFireFromWall(15);
 
-        // rotate to face driver wall, then slide over to flower
-        autoSlideToRightFlower();
+        // Start putting flower bar down while sliding over to right flower
+        flowerBarDown();
+        autoSlideTo(Poses.RIGHT_FLOWER);
 
         // Drain flower
         autoDrainFlower();
@@ -75,12 +76,8 @@ public class Auton_HighSide_3 extends Auton_Basic {
 
         // Check if the hive is still tipped up. If so, shoot again
         if( checkIfHiveIsTippedUp() ){
-            // Line up a little better
-            autoSlideToAbout(Poses.RIGHT_FIRING);
-            intakeOff();
-
-            // Shoot again!
-            autoAlignAndFire(25);
+            // Line up a little better while letting April alignment take over and fire
+            auto360NoScope(Poses.RIGHT_FIRING);
 
             // Rotate 90 degrees to the right, so dual distance sensors face the driver wall
             autoSlideToAbout(8*12, Calibration.AUTON_STRAFE_DIST+9,90);
@@ -92,16 +89,13 @@ public class Auton_HighSide_3 extends Auton_Basic {
             autoHoldDistance(Calibration.AUTON_DIST_PARKING_REAR);
         }
         else {
-            // Hive was already tipped. Drive across to other side and shoot
-            autoRotateToAbout(0);
+            // Hive was already tipped. Drive across to other side and shoot (rotate a bit first so we don't hit the frame)
+            autoRotateToAbout(90);
             intakeOff();
             autoSlideToAbout(Poses.RIGHT_TO_LEFT_WAYPOINT);
 
-            // Line up to ideal firing pose
-            autoSlideToAbout(Poses.LEFT_FIRING);
-
-            // Shoot again!
-            autoAlignAndFire(27);
+            // Line up to ideal firing pose and fire
+            auto360NoScope(Poses.LEFT_FIRING);
 
             // Slide over towards parking zone and rotate 90 so back faces driver wall:
             autoSlideToAbout(21, 42, 90);

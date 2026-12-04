@@ -26,6 +26,9 @@ public final class Calibration
     public static final double APRIL_DIST_GAIN_P     = 0.1;    // MotorSpeed/Inch: Forward control loop
     public static final double APRIL_YAW_GAIN_P      = 0.02;   // MotorSpeed/Deg: Strafing control loop
     public static final double APRIL_BEARING_GAIN_P  = 0.05;   // MotorSpeed/Deg: Rotation control loop
+    public static final double APRIL_MAX_FORWARD     = 0.8;    // MotorSpeed: Maximum forward/backward command from alignment
+    public static final double APRIL_MAX_RIGHT       = 0.8;    // MotorSpeed: Maximum right/left command from alignment
+    public static final double APRIL_MAX_ROTATE      = 0.8;    // MotorSpeed: Maximum rotate command from alignment
     public static final double APRIL_FXFY_CORRECTION = 1.0;  // Ratio: Correction factor for camera calibration to fix detection distance
     public static final double APRIL_CAMERA_INCLINE  = 38;     // Degrees: How far below vertical camera is aimed (inclinometer on face of camera body)
     public static final double APRIL_CAMERA_HEIGHT   = 12.125;// Inches: Height of camera lens above ground
@@ -63,16 +66,18 @@ public final class Calibration
     public static final double AUTON_STRAFE_SPEED   = 0.8;
     /** MotorSpeed: Translation speed for autoSlideTo() operations */
     public static final double AUTON_SLIDE_SPEED    = 0.8;
-    /** MotorSpeed: Rotational speed for operations */
-    public static final double AUTON_ROTATE_SPEED   = 0.5;
+    /** MotorSpeed: Rotational speed for autoRotateTo() operations */
+    public static final double AUTON_ROTATE_SPEED   = 0.8;
     /** MotorSpeed: Translational speed for slower movements like autoAlignAndFire */
     public static final double AUTON_WALK_SPEED    = 0.3;
-    /** MotorSpeed/sec: How quickly to ramp up/down translational movements */
-    public static final double AUTON_ACCEL          = 0.7;
-    /** MotorSpeed/sec: How quickly to ramp up/down rotational movements */
-    public static final double AUTON_ROTATE_ACCEL   = 0.7;
+    /** MotorSpeed/sec: How quickly to ramp up pure rotational movements */
+    public static final double AUTON_ROTATE_ACCEL   = 1.5;
+    /** MotorSpeed/sec: How quickly to ramp down pure rotational movements */
+    public static final double AUTON_ROTATE_DECEL   = 0.7;
     /** MotorSpeed/sec: How quickly to ramp up/down combined translational/rotational movements */
-    public static final double AUTON_COMBINED_ACCEL  = 0.7;
+    public static final double AUTON_COMBINED_ACCEL  = 1.5;
+    /** MotorSpeed/sec: How quickly to ramp up/down combined translational/rotational movements */
+    public static final double AUTON_COMBINED_DECEL  = 0.7;
     /** Inches: Distance for translational movements to be considered "at target" */
     public static final double AUTON_DIST_THRESHOLD = 1.0;
     /** InchesPerSec: Speed for translational movements to be considered "stopped" */

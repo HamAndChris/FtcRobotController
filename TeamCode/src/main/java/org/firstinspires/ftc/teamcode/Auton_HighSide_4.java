@@ -45,7 +45,7 @@ public class Auton_HighSide_4 extends Auton_Basic {
 
     @Override
     public String modeDescription(){
-        return "Fire catapult, drain flower, shoot again on EITHER hive";
+        return "Shoot once on high side, twice on low side";
     }
 
     @Override
@@ -64,71 +64,40 @@ public class Auton_HighSide_4 extends Auton_Basic {
         // Step 1 line up and fire while also moving forward a few inches
         autoAlignAndFireFromWall(15);
 
-        // rotate to face driver wall, then slide over to flower
-        autoSlideToRightFlower();
+        // Start putting flower bar down while sliding over to right flower
+        flowerBarDown();
+        autoSlideTo(Poses.RIGHT_FLOWER);
 
         // Drain flower
         autoDrainFlower();
 
-        // Slide back over to hive so we can check if it's still tipped up
-        //autoSlideToAbout(Poses.RIGHT_HIVE_CHECK);
+        // Slide over to low side (which should now be tipped up)
+        autoSlideToAbout(Poses.RIGHT_TO_LEFT_WAYPOINT);
 
-        // Check if the hive is still tipped up. If so, shoot again
-       // if( checkIfHiveIsTippedUp() ){
-//            // Line up a little better
-//            autoSlideToAbout(Poses.RIGHT_FIRING);
-//            intakeOff();
-//
-//            // Shoot again!
-//            autoAlignAndFire(25);
-//
-//            // Rotate 90 degrees to the right, so dual distance sensors face the driver wall
-//            autoSlideToAbout(8*12, Calibration.AUTON_STRAFE_DIST+9,90);
-//
-//            // Strafe along driver wall until we're 42 inches from the left wall
-//            autoStrafeAlongWallToDistance(42);
-//
-//            // backup to wall and hold wall distance in case we get bumped
-//            autoHoldDistance(Calibration.AUTON_DIST_PARKING_REAR);
-//        }
-//        else {
-            // Hive was already tipped. Drive across to other side and shoot
-            //autoRotateToAbout(0);
-            intakeOff();
-            autoSlideToAbout(Poses.RIGHT_TO_LEFT_WAYPOINT);
+        // Shoot again!
+        autoAlignAndFire(30);
 
-            // Line up to ideal firing pose
-            //autoSlideToAbout(Poses.LEFT_FIRING);
+        // Grab the low-side flower now
 
-            // Shoot again!
-            autoAlignAndFire(27);
+        // Turn around and approach flower
+        flowerBarDown();
+        autoSlideTo(Poses.LEFT_FLOWER);
 
-            // Grab the low-side flower now
+        // Turn on intake and drain flower
+        autoDrainFlower();
 
-            // step 3 turn around and approach flower
-            autoSlideToLeftFlower();
+        // Turn back around towards hive and fire immediately when tag is detected
+        auto360NoScope(Poses.LEFT_FIRING);
 
-            // step 4: Turn on intake and drain flower
-            autoDrainFlower();
+        // Slide over towards parking zone and rotate 90 so back faces driver wall:
+        autoSlideToAbout(21, 42, 90);
 
-            // step 5: Turn back around towards hive
-            autoSlideToAbout(Poses.LEFT_FIRING);
-            intakeOff();
+        // Slide over slowly using distance sensors to let us slot in wherever we fit
+        autoStrafeAlongWallToDistance(Calibration.AUTON_DIST_PARKING_REAR, Calibration.AUTON_DIST_PARKING_LEFT2);
 
-            // step 6: try to fire again
-            autoAlignAndFire(27);
-
-            // Slide over towards parking zone and rotate 90 so back faces driver wall:
-            autoSlideToAbout(21, 42, 90);
-
-            // Slide over slowly using distance sensors to let us slot in wherever we fit
-            autoStrafeAlongWallToDistance(Calibration.AUTON_DIST_PARKING_REAR, Calibration.AUTON_DIST_PARKING_LEFT2);
-
-            // Step 6: backup to wall and hold wall distances in case we get bumped
-            // But stop at 30 seconds to avoid penalties
-            autoHoldDistances(Calibration.AUTON_DIST_PARKING_REAR, Calibration.AUTON_DIST_PARKING_LEFT2);
-        //}
-
+        // Step 6: backup to wall and hold wall distances in case we get bumped
+        // But stop at 30 seconds to avoid penalties
+        autoHoldDistances(Calibration.AUTON_DIST_PARKING_REAR, Calibration.AUTON_DIST_PARKING_LEFT2);
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED
     }
