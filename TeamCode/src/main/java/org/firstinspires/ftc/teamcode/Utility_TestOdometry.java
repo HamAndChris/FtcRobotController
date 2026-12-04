@@ -32,7 +32,7 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.eventloop.opmode.Utility;
 
 
-@Utility(name="Test Odometry")
+@Utility(name="Odometry Test")
 public class Utility_TestOdometry extends Auton_Basic {
 
     public static final double DISTANCE  = 24; // inches

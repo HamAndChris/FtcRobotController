@@ -32,7 +32,7 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.eventloop.opmode.Utility;
 
 
-@Utility(name="Calibrate Distance")
+@Utility(name="Encoder Calibration")
 public class Utility_DistanceCal extends Auton_Basic {
 
     public static final double DISTANCE  = 100; // inches
@@ -40,6 +40,9 @@ public class Utility_DistanceCal extends Auton_Basic {
     public static final double THRESHOLD = 0.1; // inches: considered "at target"
     public static final double ACCEL     = 0.1; // motor speed increase per second
     public static final double ANGLE_P   = 0.3/90; // Power/deg: Proportional gain to prevent rotation
+    public static final double ROTATE_RADPS  = 1.0; // commanded rotation speed
+
+    double rotate = Localization.findRotateCommand(ROTATE_RADPS);
 
     // Driver info:
 
@@ -59,12 +62,14 @@ public class Utility_DistanceCal extends Auton_Basic {
     public void doAuton()
     {
         double targetFwd = 0, targetRight = 0;
+        boolean doRotate = false;
 
         // Wait for user to press the D-pad direction they wish to go:
         while( opModeIsActive() ){
             beginLoop("Waiting for input");
-            telemetry.addLine("Press D-Pad to begin moving.");
-            telemetry.addData("Settings", "%.1f inches, speed %.1f, accel %.2f", DISTANCE, SPEED, ACCEL);
+            telemetry.addLine("Press D-Pad for straight lines. Press (A) to rotate.");
+            telemetry.addData("Straight Line Settings", "%.1f inches, speed %.1f, accel %.2f", DISTANCE, SPEED, ACCEL);
+            telemetry.addData("Rotation Settings", "%.2f rad/s, %.2f motor speed", ROTATE_RADPS, rotate);
             if( gamepad1.dpad_up ){
                 targetFwd = DISTANCE;
                 break;
@@ -81,6 +86,10 @@ public class Utility_DistanceCal extends Auton_Basic {
                 targetRight = -DISTANCE;
                 break;
             }
+            if( gamepad1.a ){
+                doRotate = true;
+                break;
+            }
         }
 
         // Reset the pose and time
@@ -91,19 +100,23 @@ public class Utility_DistanceCal extends Auton_Basic {
         double currentForward = 0, currentRight = 0;
         double remaining = DISTANCE;
         double lastTime = runtime.seconds();
+        double avgRot = 0;
+        double coeff = 0.98;
         while( opModeIsActive()
                 && Math.abs(localization.getX()) < (DISTANCE - THRESHOLD)
                 && Math.abs(localization.getY()) < (DISTANCE - THRESHOLD) ){
-            beginLoop("Driving to target");
+            beginLoop("Moving");
             double now = runtime.seconds();
             double dt = now - lastTime;
             lastTime = now;
             if( targetFwd != 0 ){
                 // Calculate forward command for smooth _deceleration_ using kinematics equation:
                 double distFwd = targetFwd - localization.getX();
-                double forward = Math.sqrt( 2 * ACCEL * distFwd );
+                double forward = Math.sqrt( 2 * ACCEL * Math.abs(distFwd) ) * Math.signum(distFwd);
                 // Use rate limiter to apply smooth _acceleration_ and cap to desired speed:
                 currentForward = applyLimitsOneSided(forward, currentForward, ACCEL, SPEED, dt);
+                // Keep rotation on target:
+                rotate = localization.getHeadingDeg() * ANGLE_P;
             }
             else if( targetRight != 0 ){
                 // Calculate forward command for smooth deceleration using kinematics equation:
@@ -111,9 +124,20 @@ public class Utility_DistanceCal extends Auton_Basic {
                 double right     = Math.sqrt( 2 * ACCEL * Math.abs(distRight) ) * Math.signum(distRight);
                 // Use rate limiter to apply smooth _acceleration_ and cap to desired speed:
                 currentRight = applyLimitsOneSided(right, currentRight, ACCEL, SPEED, dt);
+                // Keep rotation on target:
+                rotate = localization.getHeadingDeg() * ANGLE_P;
             }
-            // Keep rotation on target:
-            double rotate = localization.getHeadingDeg() * ANGLE_P;
+            else if( doRotate ){
+                // Apply IIR filter to IMU measured rotation:
+                avgRot = avgRot * coeff + localization.getOmega() * (1 - coeff);
+                telemetry.addData("Commanded", "%.2f", ROTATE_RADPS);
+                telemetry.addData("Measured", "%.2f", avgRot);
+
+                // Calculate what the rotation scale should be:
+                double correct_multiplier = avgRot / ROTATE_RADPS * Localization.ROTATE_MULTIPLIER;
+                telemetry.addData("Current ROTATE_MULTIPLIER", "%.4f", Localization.ROTATE_MULTIPLIER);
+                telemetry.addData("True    ROTATE_MULTIPLIER", "%.4f", correct_multiplier);
+            }
             chassis.drive(currentForward, currentRight, rotate);
             telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", currentForward, currentRight, rotate);
         }

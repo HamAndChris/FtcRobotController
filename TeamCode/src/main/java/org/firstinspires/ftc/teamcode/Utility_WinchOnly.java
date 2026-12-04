@@ -49,7 +49,7 @@ import com.qualcomm.robotcore.hardware.IMU;
  * Remove or comment out the @Disabled line to add this OpMode to the Driver Station OpMode list
  *
  */
-@Utility(name = "Winch motor only")
+@Utility(name = "Winch Test")
 //@Disabled
 public class Utility_WinchOnly extends OpMode {
     // This declares the four motors needed
