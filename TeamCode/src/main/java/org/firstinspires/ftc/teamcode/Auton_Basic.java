@@ -630,7 +630,7 @@ public class Auton_Basic extends LinearOpMode {
             autoRotateTo(targetHeading);
         }
         flowerBarDown();
-        autoSlideTo(Calibration.AUTON_DIST_FLOWER_APPROACH, 48, targetHeading);
+        autoSlideTo(Calibration.AUTON_FLOWER_DIST_APPROACH, 47.5, targetHeading);
     }
 
     /** Auto loop to smoothly slide over to the driver wall flower's approach position.
@@ -643,7 +643,7 @@ public class Auton_Basic extends LinearOpMode {
             autoRotateTo(targetHeading);
         }
         flowerBarDown();
-        autoSlideTo(8*12, Calibration.AUTON_DIST_FLOWER_APPROACH, targetHeading);
+        autoSlideTo(94, Calibration.AUTON_FLOWER_DIST_APPROACH, targetHeading);
     }
 
     /** Auto loop to smoothly drive to a desired X/Y position in a straight line using odometry.
@@ -765,11 +765,25 @@ public class Auton_Basic extends LinearOpMode {
 
             // Convert Z axis back to rotation degrees/sec:
             double rotationDegPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
-            rotationDegPerSec *= Math.signum(degreesToGo);
+            //rotationDegPerSec *= Math.signum(degreesToGo);
             double rotate = Localization.findRotateCommandDeg(rotationDegPerSec);
 
             chassis.drive(forward, right, rotate);
             telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", forward, right, rotate);
+        }
+        chassis.drive(0,0,0);
+    }
+
+    /** Drive directly forward (or back) at full speed for the desired distance */
+    void autoRamForward(double forwardInches)
+    {
+        double startX = localization.getX();
+        double startY = localization.getY();
+        String label = String.format("autoRamForward(%.0f)", forwardInches);
+        while( opModeIsActive() && timesNotUp() && localization.distanceTo(startX, startY) < forwardInches ){
+            beginLoop(label);
+            double forward = Math.signum(forwardInches);
+            chassis.drive(forward, 0, 0);
         }
         chassis.drive(0,0,0);
     }
@@ -819,7 +833,7 @@ public class Auton_Basic extends LinearOpMode {
 
             // Convert Z axis back to rotation degrees/sec:
             double rotationDegPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
-            rotationDegPerSec *= Math.signum(degreesToGo);
+            //rotationDegPerSec *= Math.signum(degreesToGo);
             double rotate = Localization.findRotateCommandDeg(rotationDegPerSec);
 
             chassis.drive(forward, right, rotate);
@@ -895,8 +909,8 @@ public class Auton_Basic extends LinearOpMode {
         double startX = localization.getX();
         double startY = localization.getY();
 
-        double drainX = startX + Math.cos(Math.toRadians(heading)) * Calibration.AUTON_DIST_FLOWER_DRAIN;
-        double drainY = startY + Math.sin(Math.toRadians(heading)) * Calibration.AUTON_DIST_FLOWER_DRAIN;
+        double drainX = startX + Math.cos(Math.toRadians(heading)) * Calibration.AUTON_FLOWER_DIST_DRAIN;
+        double drainY = startY + Math.sin(Math.toRadians(heading)) * Calibration.AUTON_FLOWER_DIST_DRAIN;
 
         // Flower bar should already be down, but if not, wait for it now:
         if( !isFlowerBarDown() ) {
@@ -908,8 +922,11 @@ public class Auton_Basic extends LinearOpMode {
 
         // jam into flower and back up, repeat as necessary
         for( int i=0; i < Calibration.FLOWER_DRAIN_CYCLES; i++ ) {
-            autoSlideTo(drainX, drainY, heading);
+            autoRamForward(Calibration.AUTON_FLOWER_DIST_DRAIN);
+            //autoSlideTo(drainX, drainY, heading);
+            autoPause(Calibration.AUTON_FLOWER_PAUSE_INNER);
             autoSlideTo(startX, startY, heading);
+            autoPause(Calibration.AUTON_FLOWER_PAUSE_OUTER);
         }
 
         // Raise bar, leave intake on
@@ -1016,8 +1033,7 @@ public class Auton_Basic extends LinearOpMode {
 
             // Just ignore position drift:
             chassis.drive(0, 0, rotate);
-            telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f",
-                    0, 0, rotate);
+            telemetry.addData("Rotate", "%.2f", rotate);
         }
         chassis.drive(0,0,0);
     }

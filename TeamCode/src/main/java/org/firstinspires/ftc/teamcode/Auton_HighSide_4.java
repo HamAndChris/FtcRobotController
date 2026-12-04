@@ -71,34 +71,34 @@ public class Auton_HighSide_4 extends Auton_Basic {
         autoDrainFlower();
 
         // Slide back over to hive so we can check if it's still tipped up
-        autoSlideToAbout(Poses.RIGHT_HIVE_CHECK);
+        //autoSlideToAbout(Poses.RIGHT_HIVE_CHECK);
 
         // Check if the hive is still tipped up. If so, shoot again
-        if( checkIfHiveIsTippedUp() ){
-            // Line up a little better
-            autoSlideToAbout(Poses.RIGHT_FIRING);
-            intakeOff();
-
-            // Shoot again!
-            autoAlignAndFire(25);
-
-            // Rotate 90 degrees to the right, so dual distance sensors face the driver wall
-            autoSlideToAbout(8*12, Calibration.AUTON_STRAFE_DIST+9,90);
-
-            // Strafe along driver wall until we're 42 inches from the left wall
-            autoStrafeAlongWallToDistance(42);
-
-            // backup to wall and hold wall distance in case we get bumped
-            autoHoldDistance(Calibration.AUTON_DIST_PARKING_REAR);
-        }
-        else {
+       // if( checkIfHiveIsTippedUp() ){
+//            // Line up a little better
+//            autoSlideToAbout(Poses.RIGHT_FIRING);
+//            intakeOff();
+//
+//            // Shoot again!
+//            autoAlignAndFire(25);
+//
+//            // Rotate 90 degrees to the right, so dual distance sensors face the driver wall
+//            autoSlideToAbout(8*12, Calibration.AUTON_STRAFE_DIST+9,90);
+//
+//            // Strafe along driver wall until we're 42 inches from the left wall
+//            autoStrafeAlongWallToDistance(42);
+//
+//            // backup to wall and hold wall distance in case we get bumped
+//            autoHoldDistance(Calibration.AUTON_DIST_PARKING_REAR);
+//        }
+//        else {
             // Hive was already tipped. Drive across to other side and shoot
-            autoRotateToAbout(0);
+            //autoRotateToAbout(0);
             intakeOff();
             autoSlideToAbout(Poses.RIGHT_TO_LEFT_WAYPOINT);
 
             // Line up to ideal firing pose
-            autoSlideToAbout(Poses.LEFT_FIRING);
+            //autoSlideToAbout(Poses.LEFT_FIRING);
 
             // Shoot again!
             autoAlignAndFire(27);
@@ -127,7 +127,7 @@ public class Auton_HighSide_4 extends Auton_Basic {
             // Step 6: backup to wall and hold wall distances in case we get bumped
             // But stop at 30 seconds to avoid penalties
             autoHoldDistances(Calibration.AUTON_DIST_PARKING_REAR, Calibration.AUTON_DIST_PARKING_LEFT2);
-        }
+        //}
 
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED

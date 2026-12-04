@@ -7,12 +7,12 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 public class Poses {
     /** Left flower position */
     public static final Pose2D LEFT_FLOWER = new Pose2D(DistanceUnit.INCH,
-            Calibration.AUTON_DIST_FLOWER_APPROACH, 48,
+            Calibration.AUTON_FLOWER_DIST_APPROACH, 47.5,
             AngleUnit.DEGREES, 180);
 
     /** Right (driver) flower position */
     public static final Pose2D RIGHT_FLOWER = new Pose2D(DistanceUnit.INCH,
-            12 * 8, Calibration.AUTON_DIST_FLOWER_APPROACH,
+            94, Calibration.AUTON_FLOWER_DIST_APPROACH,
             AngleUnit.DEGREES, -90);
 
     /** Left ideal firing position */

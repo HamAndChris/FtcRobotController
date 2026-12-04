@@ -17,16 +17,16 @@ public final class Calibration
 
     //============================= Frequently Used Calibrations =================================//
     public static final double  TELEOP_POWER_LEVEL  = 1.0; // 1.0 = full speed
-    public static final int     FLOWER_DRAIN_CYCLES = 3; // Number of times to move forward and back while draining flowers
+    public static final int     FLOWER_DRAIN_CYCLES = 1; // Number of times to move forward and back while draining flowers
 
     //============================ April Tag Aimbot Calibrations =================================//
     public static final double APRIL_TARGET_DISTANCE = 54; // Adjust this to make the robot aim closer/farther from the hive
     public static final double APRIL_TARGET_BEARING  = 0.0;    // Adjust this to make robot aim to the left/right (higher = more left)
     public static final double APRIL_TARGET_YAW      = 0.0;    // Adjust this to offset robot position relative to hive (higher = more left)
     public static final double APRIL_DIST_GAIN_P     = 0.1;    // MotorSpeed/Inch: Forward control loop
-    public static final double APRIL_YAW_GAIN_P      = 0.05;   // MotorSpeed/Deg: Strafing control loop
+    public static final double APRIL_YAW_GAIN_P      = 0.02;   // MotorSpeed/Deg: Strafing control loop
     public static final double APRIL_BEARING_GAIN_P  = 0.05;   // MotorSpeed/Deg: Rotation control loop
-    public static final double APRIL_FXFY_CORRECTION = 0.909;  // Ratio: Correction factor for camera calibration to fix detection distance
+    public static final double APRIL_FXFY_CORRECTION = 1.0;  // Ratio: Correction factor for camera calibration to fix detection distance
     public static final double APRIL_CAMERA_INCLINE  = 38;     // Degrees: How far below vertical camera is aimed (inclinometer on face of camera body)
     public static final double APRIL_CAMERA_HEIGHT   = 12.125;// Inches: Height of camera lens above ground
     public static final double APRIL_CAMERA_POS_Y    = 8.5;   // Inches: Y distance (fwd/back) from robot center to camera lens
@@ -47,9 +47,13 @@ public final class Calibration
     /** Inches: Distance from center of robot to wall when strafing */
     public static final double AUTON_STRAFE_DIST  = 16;
     /** Inches: Distance from center of robot to wall to approach flowers */
-    public static final double AUTON_DIST_FLOWER_APPROACH = 20;
+    public static final double AUTON_FLOWER_DIST_APPROACH = 20;
     /** Inches: Travel distance to drain flowers (subtract from FLOWER_APPROACH to get distance from wall) */
-    public static final double AUTON_DIST_FLOWER_DRAIN = 8;
+    public static final double AUTON_FLOWER_DIST_DRAIN = 8;
+    /** Seconds: How long to hold with bar inside flower */
+    public static final double AUTON_FLOWER_PAUSE_INNER = 2;
+    /** Seconds: How long to hold with bar outside flower */
+    public static final double AUTON_FLOWER_PAUSE_OUTER = 1;
     /** True/false: Whether to always strafe to the center of the hive before firing */
     public static final boolean AUTON_SUPER_ALIGN = true;
 
@@ -64,13 +68,13 @@ public final class Calibration
     /** MotorSpeed: Translational speed for slower movements like autoAlignAndFire */
     public static final double AUTON_WALK_SPEED    = 0.3;
     /** MotorSpeed/sec: How quickly to ramp up/down translational movements */
-    public static final double AUTON_ACCEL          = 0.8;
+    public static final double AUTON_ACCEL          = 0.7;
     /** MotorSpeed/sec: How quickly to ramp up/down rotational movements */
-    public static final double AUTON_ROTATE_ACCEL   = 0.8;
+    public static final double AUTON_ROTATE_ACCEL   = 0.7;
     /** MotorSpeed/sec: How quickly to ramp up/down combined translational/rotational movements */
-    public static final double AUTON_COMBINED_ACCEL  = 0.8;
+    public static final double AUTON_COMBINED_ACCEL  = 0.7;
     /** Inches: Distance for translational movements to be considered "at target" */
-    public static final double AUTON_DIST_THRESHOLD = 2.0;
+    public static final double AUTON_DIST_THRESHOLD = 1.0;
     /** InchesPerSec: Speed for translational movements to be considered "stopped" */
     public static final double AUTON_STOPPED_THRESHOLD = 1.0;
     /** DegreesPerSec: Speed for rotational movements to be considered "stopped" */

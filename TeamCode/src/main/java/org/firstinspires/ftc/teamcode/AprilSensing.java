@@ -148,17 +148,15 @@ public class AprilSensing {
                     // Apply the control loop to it! (this is a separate function now so it can be unit tested)
                     applyAlignmentControlLoop(clusterDet, right, superAlign);
 
+                    if( robotPoseValid(clusterDet) && Math.abs(Rotate) < 0.15 && Math.abs(Forward) < 0.15 && Math.abs(Right) < 0.15 ) {
+                        localization.setPose(pos.x, pos.y, orx.getYaw() + 90); // Reported reference frame is rotated 90 for some reason
+                        telemetry.addLine("Location Updated!");
+                    }
+
                     // Apply threshold to determine if we are on target enough to fire:
                     if( Math.abs(Rotate) < 0.05 && Math.abs(Forward) < 0.05 && Math.abs(Right) < 0.05 ){
                         OnTarget = true;
-
-                        // If the robot pose is also a good reading, go ahead and update localization!
-                        if( robotPoseValid(clusterDet) ){
-                            localization.setPose(pos.x, pos.y, orx.getYaw() + 90); // Reported reference frame is rotated 90 for some reason
-                            telemetry.addLine("On Target and Location Updated!");
-                        } else {
-                            telemetry.addLine("On Target!");
-                        }
+                        telemetry.addLine("On Target!");
                     }
                 }
             }
@@ -190,7 +188,7 @@ public class AprilSensing {
         }
         else if( ALLOW_STRAFING_IN_ALIGNMENT  ) {
             // Allow strafing, with rotation added:
-            tangential = right;
+            tangential = -right;
         }
         else {
             // No strafing allowed.
