@@ -34,4 +34,9 @@ public class Poses {
     public static final Pose2D RIGHT_TO_LEFT_WAYPOINT = new Pose2D(DistanceUnit.INCH,
             36, 30,
             AngleUnit.DEGREES, 45);
+
+    /** Garden approach position before intaking pollen */
+    public static final Pose2D GARDEN_APPROACH = new Pose2D(DistanceUnit.INCH,
+            130, 36,
+            AngleUnit.DEGREES, -90);
 }

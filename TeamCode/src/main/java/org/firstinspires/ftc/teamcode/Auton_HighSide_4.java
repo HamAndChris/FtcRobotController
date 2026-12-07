@@ -74,7 +74,7 @@ public class Auton_HighSide_4 extends Auton_Basic {
         // Slide over to low side (which should now be tipped up)
         autoSlideToAbout(Poses.RIGHT_TO_LEFT_WAYPOINT);
 
-        // Shoot again!
+        // Take second shot!
         autoAlignAndFire(30);
 
         // Grab the low-side flower now
@@ -86,7 +86,7 @@ public class Auton_HighSide_4 extends Auton_Basic {
         // Turn on intake and drain flower
         autoDrainFlower();
 
-        // Turn back around towards hive and fire immediately when tag is detected
+        // Third shot: Turn back around towards hive and fire immediately when tag is detected
         auto360NoScope(Poses.LEFT_FIRING);
 
         // Slide over towards parking zone and rotate 90 so back faces driver wall:
