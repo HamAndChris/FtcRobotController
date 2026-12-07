@@ -693,9 +693,9 @@ public class Auton_Basic extends LinearOpMode {
             double right = Localization.findRightCommand(localization.newRight);
 
             // Convert Z axis back to rotation degrees/sec:
-            double rotationDegPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
+            double rotationInchPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
             //rotationDegPerSec *= Math.signum(degreesToGo);
-            double rotate = Localization.findRotateCommandDeg(rotationDegPerSec);
+            double rotate = Localization.findRotateCommandDeg(rotationInchPerSec / ratio_inchPerDeg);
 
             chassis.drive(forward, right, rotate);
             telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", forward, right, rotate);
@@ -755,9 +755,9 @@ public class Auton_Basic extends LinearOpMode {
             double right = Localization.findRightCommand(localization.newRight);
 
             // Convert Z axis back to rotation degrees/sec:
-            double rotationDegPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
+            double rotationInchPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
             //rotationDegPerSec *= Math.signum(degreesToGo);
-            double rotate = Localization.findRotateCommandDeg(rotationDegPerSec);
+            double rotate = Localization.findRotateCommandDeg(rotationInchPerSec / ratio_inchPerDeg);
             telemetry.addData(" Starting Fwd/Right/Rot", "%.2f / %.2f / %.2f", forward, right, rotate);
 
             // Now that the 'desired' speeds have been computed, perform April sensing and let it override them when it finds the tag
@@ -844,9 +844,9 @@ public class Auton_Basic extends LinearOpMode {
             double right = Localization.findRightCommand(localization.newRight);
 
             // Convert Z axis back to rotation degrees/sec:
-            double rotationDegPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
+            double rotationInchPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
             //rotationDegPerSec *= Math.signum(degreesToGo);
-            double rotate = Localization.findRotateCommandDeg(rotationDegPerSec);
+            double rotate = Localization.findRotateCommandDeg(rotationInchPerSec / ratio_inchPerDeg);
 
             chassis.drive(forward, right, rotate);
             telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", forward, right, rotate);
