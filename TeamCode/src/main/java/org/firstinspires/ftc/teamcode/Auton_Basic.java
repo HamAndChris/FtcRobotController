@@ -786,14 +786,14 @@ public class Auton_Basic extends LinearOpMode {
     }
 
     /** Drive directly forward (or back) at full speed for the desired distance */
-    void autoRamForward(double forwardInches)
+    void autoRamForward(double forwardInches, double absSpeed)
     {
         double startX = localization.getX();
         double startY = localization.getY();
         String label = String.format("autoRamForward(%.0f)", forwardInches);
         while( opModeIsActive() && timesNotUp() && localization.distanceTo(startX, startY) < forwardInches ){
             beginLoop(label);
-            double forward = Math.signum(forwardInches);
+            double forward = absSpeed * Math.signum(forwardInches);
             chassis.drive(forward, 0, 0);
         }
         chassis.drive(0,0,0);
@@ -879,10 +879,10 @@ public class Auton_Basic extends LinearOpMode {
         // jam into flower and back up, repeat as necessary
         for( int i=0; i < Calibration.FLOWER_DRAIN_CYCLES; i++ ) {
             //autoSlideTo(drainX, drainY, heading);
-            autoRamForward(Calibration.AUTON_FLOWER_DIST_DRAIN);
+            autoRamForward(Calibration.AUTON_FLOWER_DIST_DRAIN, Calibration.AUTON_FLOWER_RAM_SPEED);
             autoPause(Calibration.AUTON_FLOWER_PAUSE_INNER);
             //autoSlideTo(startX, startY, heading);
-            autoRamForward(-Calibration.AUTON_FLOWER_DIST_DRAIN);
+            autoRamForward(-Calibration.AUTON_FLOWER_DIST_DRAIN, Calibration.AUTON_FLOWER_RAM_SPEED);
             autoPause(Calibration.AUTON_FLOWER_PAUSE_OUTER);
         }
 

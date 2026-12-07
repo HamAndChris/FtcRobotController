@@ -58,6 +58,8 @@ public final class Calibration
     public static final double AUTON_FLOWER_PAUSE_INNER = 1.5;
     /** Seconds: How long to hold with bar outside flower */
     public static final double AUTON_FLOWER_PAUSE_OUTER = 1;
+    /** MotorSpeed: How much speed to apply when ramming into the flower */
+    public static final double AUTON_FLOWER_RAM_SPEED = 0.5;
     /** True/false: Whether to always strafe to the center of the hive before firing */
     public static final boolean AUTON_SUPER_ALIGN = true;
 
