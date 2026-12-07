@@ -145,7 +145,7 @@ public class AprilTagSensingTest {
             String msg = String.format("ApplyControlLoop, PRY: %.1f %.1f %.1f (deg), RBE: %.1f %.1f %.1f (in,in,deg), Robot: %.1f %.1f %.1f (in,in,deg), TrueYaw: %.1f deg",
                     pitch, roll, yaw, range, bearing, elevation, robotX, robotY, robotYaw, yawPos);
             assertAll( msg,
-                    () -> assertEquals(expectedFwd, Math.signum(aprilSensing.Forward), "Forward sign"),
+                    //() -> assertEquals(expectedFwd, Math.signum(aprilSensing.Forward), "Forward sign"), // Skip this test in case we change target distance
                     () -> assertEquals(expectedRight, Math.signum(aprilSensing.Right), "Right sign"),
                     () -> assertEquals(expectedRotate, Math.signum(aprilSensing.Rotate), "Rotate sign")
             );

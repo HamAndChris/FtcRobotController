@@ -133,7 +133,7 @@ public class AprilSensing {
                 if( name.contains(TeamColor) && hiveIsTippedUp(clusterDet) ){
                     Detected = true;
                     telemetry.addData("\n==== Tag Cluster", "%s, (%d %%)", name, clusterDet.percentClusterFound);
-                    telemetry.addData("XYZ", "%6.1f %6.1f %6.1f  (inch)", detection.ftcPose.x, detection.ftcPose.y, detection.ftcPose.z);
+                    //telemetry.addData("XYZ", "%6.1f %6.1f %6.1f  (inch)", detection.ftcPose.x, detection.ftcPose.y, detection.ftcPose.z);
                     telemetry.addData("PRY","%6.1f %6.1f %6.1f  (deg)", detection.ftcPose.pitch, detection.ftcPose.roll, detection.ftcPose.yaw);
                     telemetry.addData("RBE","%6.1f %6.1f %6.1f  (inch, deg, deg)", detection.ftcPose.range, detection.ftcPose.bearing, detection.ftcPose.elevation);
                     Position pos = detection.robotPose.getPosition();
@@ -143,7 +143,7 @@ public class AprilSensing {
                     // Debugging: also print hive field position
                     //telemetry.addData("Hive Pos","XYZ %s", clusterDet.metadata.fieldPosition);
                     //telemetry.addData("Hive Quat","%s", clusterDet.metadata.fieldOrientation);
-                    telemetry.addData("Tag Height", "%.1f", detectionHeight(clusterDet));
+                    telemetry.addData("Tag Height/Distance", "%.1f, %.1f inch", detectionHeight(clusterDet), detectionXYDistance(clusterDet));
 
                     // Apply the control loop to it! (this is a separate function now so it can be unit tested)
                     applyAlignmentControlLoop(clusterDet, right, superAlign);
@@ -170,48 +170,61 @@ public class AprilSensing {
 //        telemetry.addLine("RBE = Range, Bearing & Elevation");
     }   // end method telemetryAprilTag()
 
+    /** Helper function to limit the maximum magnitude of an input. Annoying that there's no built-in. */
+    private static double clip(double input, double maxMagnitude){
+        return Math.max( Math.min(input,  maxMagnitude),  -maxMagnitude );
+    }
+
     /** Apply alignment control loops to the detected tag cluster */
     void applyAlignmentControlLoop(AprilTagClusterDetection clusterDet, double right, boolean superAlign)
     {
         // Rotation control loop:
         Rotate = (Calibration.APRIL_TARGET_BEARING - clusterDet.ftcPose.bearing)
                 * Calibration.APRIL_BEARING_GAIN_P;
+        Rotate = clip(Rotate, Calibration.APRIL_MAX_ROTATE);
 
         // Radial speed control loop (previously Forward only):
-        double radial = (Calibration.APRIL_TARGET_DISTANCE - clusterDet.ftcPose.range)
+        double distXY = detectionXYDistance(clusterDet);
+        double radial = (Calibration.APRIL_TARGET_DISTANCE - distXY)
                 * -Calibration.APRIL_DIST_GAIN_P;
+        radial = clip(radial, Calibration.APRIL_MAX_FORWARD);
 
         // Tangential control (either feedback loop, user input, or nothing):
-        double tangential;
+        double tangential;//, extraRadsPerSec;
         if( superAlign ){
             // Tangential speed control loop:
             tangential = -(Calibration.APRIL_TARGET_YAW - trueYawPositionDeg(clusterDet))
                     * Calibration.APRIL_YAW_GAIN_P;
+
+            // Use expected lateral velocity to calculate extra rotation rate needed to maintain target:
+            //extraRadsPerSec = commandedAngularRateAboutTag(tangential, clusterDet);
         }
         else if( ALLOW_STRAFING_IN_ALIGNMENT  ) {
             // Allow strafing, with rotation added:
             tangential = -right;
+
+            // Use actual lateral velocity to calculate extra rotation rate needed to maintain target:
+            //extraRadsPerSec = actualAngularRateAboutTag(clusterDet);
         }
         else {
             // No strafing allowed.
             tangential = 0;
+            //extraRadsPerSec = 0;
         }
+        tangential = clip(tangential, Calibration.APRIL_MAX_RIGHT);
 
         // Mix tangential and radial control loops into forward/right commands:
         double bearing = trueBearing(clusterDet);
         Forward = radial * Math.cos(bearing) - tangential * Math.sin(bearing);
-        Right = radial * Math.sin(bearing) - tangential * Math.cos(bearing);
+        Right   = radial * Math.sin(bearing) - tangential * Math.cos(bearing);
 
-        // Use actual lateral velocity to calculate extra rotation rate needed to maintain target:
-        double extraRadsPerSec = angularRateAboutTag(clusterDet);
-        Rotate += Localization.findRotateCommand(extraRadsPerSec);
-
-        // Limit maximum values
-        Forward = Math.max( Math.min(Forward, Calibration.APRIL_MAX_FORWARD), -Calibration.APRIL_MAX_FORWARD );
-        Right   = Math.max( Math.min(Right,   Calibration.APRIL_MAX_RIGHT),   -Calibration.APRIL_MAX_RIGHT );
-        Rotate  = Math.max( Math.min(Rotate,  Calibration.APRIL_MAX_ROTATE),  -Calibration.APRIL_MAX_ROTATE );
+        // Use expected lateral velocity to calculate extra rotation rate needed to maintain target:
+        double extraRadsPerSec = commandedAngularRateAboutTag(tangential, clusterDet);
+        double extraRotate = Localization.findRotateCommand(extraRadsPerSec);
+        Rotate += extraRotate;
 
         if( telemetry != null ) {
+            telemetry.addData("Rad/Tang/ExtraRot", "%3.2f / %3.2f / %3.2f", radial, tangential, extraRotate);
             telemetry.addData("Forward/Right/Rotate", "%3.2f / %3.2f / %3.2f", Forward, Right, Rotate);
         }
     }
@@ -237,10 +250,17 @@ public class AprilSensing {
         return Math.sin(headingDiff) * xVel - Math.cos(headingDiff) * yVel;
     }
 
-    /** Calculate angular rate of rotation around the tag cluster (in radians/sec CCW) */
-    double angularRateAboutTag(AprilTagClusterDetection det){
+    /** Calculate actual angular rate of rotation around the tag cluster (in radians/sec CCW) */
+    double actualAngularRateAboutTag(AprilTagClusterDetection det){
         double dist = detectionXYDistance(det);
         return (dist > 0.01) ? (tangentialSpeedAboutTag(det) / dist) : 0;
+    }
+
+    /** Calculate the expected rate of rotation around the tag cluster based on tangential command (in radians/sec CCW) */
+    double commandedAngularRateAboutTag(double tangential, AprilTagClusterDetection det){
+        double distInches = detectionXYDistance(det);
+        double tangSpeedInchesPerSec = -tangential * Calibration.MAX_SPEED_INCHES_PER_S;
+        return (distInches > 0.01) ? (tangSpeedInchesPerSec / distInches) : 0;
     }
 
     /** Calculate the height of the detection based on trigonometry */
