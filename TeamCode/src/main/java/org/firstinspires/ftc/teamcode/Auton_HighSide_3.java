@@ -73,39 +73,36 @@ public class Auton_HighSide_3 extends Auton_Basic {
 
         // Slide back over to hive so we can check if it's still tipped up
         autoSlideToAbout(Poses.RIGHT_HIVE_CHECK);
+        intakeOff();
 
-        // Check if the hive is still tipped up. If so, shoot again
-        if( checkIfHiveIsTippedUp() ){
+        // Wait for hive to tip back up. If it does, shoot. Otherwise, go shoot on the other side.
+        if( autoWaitForHiveTip(22) ){
             // Line up a little better while letting April alignment take over and fire
             auto360NoScope(Poses.RIGHT_FIRING);
 
             // Rotate 90 degrees to the right, so dual distance sensors face the driver wall
-            autoSlideToAbout(8*12, Calibration.AUTON_STRAFE_DIST+9,90);
+            autoSlideToAbout(8*12, 26,90);
+
+            // Quickly slide over near the parking zone
+            autoSlideToAbout(5*12, 24,90);
 
             // Strafe along driver wall until we're 42 inches from the left wall
-            autoStrafeAlongWallToDistance(42);
+            autoStrafeAlongWallToDistance(Calibration.AUTON_PARKING_REARDIST, Calibration.AUTON_PARKING_RIGHT_LEFTDIST);
 
-            // backup to wall and hold wall distance in case we get bumped
-            autoHoldDistance(Calibration.AUTON_DIST_PARKING_REAR);
+            // Hold wall distances in case we get bumped
+            autoHoldDistances(Calibration.AUTON_PARKING_REARDIST, Calibration.AUTON_PARKING_RIGHT_LEFTDIST);
         }
         else {
-            // Hive was already tipped. Drive across to other side and shoot (rotate a bit first so we don't hit the frame)
+            // Hive did not tip up. Drive across to other side and shoot (rotate a bit first so we don't hit the frame)
             autoRotateToAbout(90);
-            intakeOff();
             autoSlideToAbout(Poses.RIGHT_TO_LEFT_WAYPOINT);
 
             // Line up to ideal firing pose and fire
             auto360NoScope(Poses.LEFT_FIRING);
 
-            // Slide over towards parking zone and rotate 90 so back faces driver wall:
-            autoSlideToAbout(21, 42, 90);
-
-            // Slide over slowly using distance sensors to let us slot in wherever we fit
-            autoStrafeAlongWallToDistance(Calibration.AUTON_DIST_PARKING_REAR, Calibration.AUTON_DIST_PARKING_LEFT2);
-
-            // Step 6: backup to wall and hold wall distances in case we get bumped
-            // But stop at 30 seconds to avoid penalties
-            autoHoldDistances(Calibration.AUTON_DIST_PARKING_REAR, Calibration.AUTON_DIST_PARKING_LEFT2);
+            // Slide over towards parking zone and rotate 90 so back faces driver wall, use distance sensors to choose
+            // a side, then park there and hold with distance sensors:
+            autoPark();
         }
 
 

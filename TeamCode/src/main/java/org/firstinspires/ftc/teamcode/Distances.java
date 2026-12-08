@@ -27,6 +27,7 @@ public class Distances {
 
     // Private variables used for left/right distance sensing:
     private double leftDist_mm = 0, rightDist_mm = 0;
+    private double rearLeft_mm, rearRight_mm;
     private double lastLeftSample = 0, lastRightSample = 0; // Timestamp when last sampled
     private final ElapsedTime runtime = new ElapsedTime();
 
@@ -44,6 +45,14 @@ public class Distances {
             distanceRight = hardwareMap.get(DistanceSensor.class, "Distance2");
         }
         this.telemetry = telemetry;
+    }
+
+    public double getRearLeft_inches() {
+        return rearLeft_mm / 25.4;
+    }
+
+    public double getRearRight_inches() {
+        return rearRight_mm / 25.4;
     }
 
     // Sample the right distance sensor, only if it's been long enough since the last sample.
@@ -106,15 +115,13 @@ public class Distances {
     // (don't read side sensors unless requested since reading I2C is slow)
     public void update()
     {
-        double distance_mm1, distance_mm2, distanceRight_mm, distanceLeft_mm;
-
         // Read sensor voltage (0.0–3.3V)
         double volts1 = laserAnalog1.getVoltage();
         double volts2 = laserAnalog2.getVoltage();
 
         // Convert voltage to distance in millimeters (linear mapping)
-        distance_mm1 = (volts1 / MAX_VOLTS) * MAX_DISTANCE_MM;
-        distance_mm2 = (volts2 / MAX_VOLTS) * MAX_DISTANCE_MM;
+        rearLeft_mm = (volts1 / MAX_VOLTS) * MAX_DISTANCE_MM;
+        rearRight_mm = (volts2 / MAX_VOLTS) * MAX_DISTANCE_MM;
 
         // Apply moving average filters.
         // First shift new readings into table:
@@ -123,31 +130,31 @@ public class Distances {
                 distanceSamples[j][i] = distanceSamples[j][i-1];
             }
         }
-        distanceSamples[0][0] = distance_mm1;
-        distanceSamples[1][0] = distance_mm2;
+        distanceSamples[0][0] = rearLeft_mm;
+        distanceSamples[1][0] = rearRight_mm;
 
         // Then average top rows of table, and determine whether angle reading is valid:
-        distance_mm1 = 0;
-        distance_mm2 = 0;
+        rearLeft_mm = 0;
+        rearRight_mm = 0;
         WallAngleValid = true;
         for( int i = 0; i < FILTER_SIZE; i ++ ){
-            distance_mm1 += distanceSamples[0][i];
-            distance_mm2 += distanceSamples[1][i];
+            rearLeft_mm += distanceSamples[0][i];
+            rearRight_mm += distanceSamples[1][i];
             if( distanceSamples[0][i] > VALID_WALL_DISTANCE_MM || distanceSamples[1][i] > VALID_WALL_DISTANCE_MM ){
                 WallAngleValid = false;
             }
         }
-        distance_mm1 /= FILTER_SIZE;
-        distance_mm2 /= FILTER_SIZE;
+        rearLeft_mm /= FILTER_SIZE;
+        rearRight_mm /= FILTER_SIZE;
 
         // Switch between IMU and angle sensors:
         //if(WallAngleValid){
             // Calculate angle based on TRIGONOMETRY!!!
-            WallAngle_Rads = Math.atan((distance_mm2-distance_mm1) / Calibration.LASER_DISTANCE_WIDTH_MM);
+            WallAngle_Rads = Math.atan((rearRight_mm-rearLeft_mm) / Calibration.LASER_DISTANCE_WIDTH_MM);
             WallAngle_Deg = WallAngle_Rads * 180 / 3.1415926535897932384626433;
 
             // Use trigonometry again to correct true wall distance from center of rear bumper (NOT center of robot)
-            double hypotenuse = (distance_mm1 + distance_mm2)/2;
+            double hypotenuse = (rearLeft_mm + rearRight_mm)/2;
             WallDist_mm = hypotenuse * Math.abs(Math.cos(WallAngle_Rads));
             WallDist_inches = WallDist_mm / 25.4;
 
@@ -163,7 +170,7 @@ public class Distances {
 //        }
         lastWallAngleValid = WallAngleValid;
 
-        telemetry.addData("Rear Lasers", "%.1f, %.1f mm", distance_mm1, distance_mm2);
+        telemetry.addData("Rear Lasers", "%.1f, %.1f mm", rearLeft_mm, rearRight_mm);
         telemetry.addData("Wall", "%.1f inch, %.1f deg", WallDist_inches, WallAngle_Deg);
     }
 }

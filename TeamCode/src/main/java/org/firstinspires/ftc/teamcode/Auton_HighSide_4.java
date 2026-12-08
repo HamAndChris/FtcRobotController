@@ -89,15 +89,9 @@ public class Auton_HighSide_4 extends Auton_Basic {
         // Third shot: Turn back around towards hive and fire immediately when tag is detected
         auto360NoScope(Poses.LEFT_FIRING);
 
-        // Slide over towards parking zone and rotate 90 so back faces driver wall:
-        autoSlideToAbout(21, 42, 90);
-
-        // Slide over slowly using distance sensors to let us slot in wherever we fit
-        autoStrafeAlongWallToDistance(Calibration.AUTON_DIST_PARKING_REAR, Calibration.AUTON_DIST_PARKING_LEFT2);
-
-        // Step 6: backup to wall and hold wall distances in case we get bumped
-        // But stop at 30 seconds to avoid penalties
-        autoHoldDistances(Calibration.AUTON_DIST_PARKING_REAR, Calibration.AUTON_DIST_PARKING_LEFT2);
+        // Slide over towards parking zone and rotate 90 so back faces driver wall, use distance sensors to choose
+        // a side, then park there and hold with distance sensors:
+        autoPark();
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED
     }

@@ -43,11 +43,11 @@ public final class Calibration
     /** Inches: How far to come off wall before beginning to look for APRIL tags */
     public static final double AUTON_DIST_STEP1   = 9;
     /** Inches: Distance to wall in parking zone at end of autonomy */
-    public static final double AUTON_DIST_PARKING_REAR = 6;
+    public static final double AUTON_PARKING_REARDIST = 6;
     /** Inches: Distance to left wall in parking zone at end of autonomy, leftmost option */
-    public static final double AUTON_DIST_PARKING_LEFT1 = 12;
+    public static final double AUTON_PARKING_LEFT_LEFTDIST = 12;
     /** Inches: Distance to left wall in parking zone at end of autonomy, rightmost option */
-    public static final double AUTON_DIST_PARKING_LEFT2 = 48;
+    public static final double AUTON_PARKING_RIGHT_LEFTDIST = 42;
     /** Inches: Distance from center of robot to wall when strafing */
     public static final double AUTON_STRAFE_DIST  = 16;
     /** Inches: Distance from center of robot to wall to approach flowers */

@@ -66,24 +66,24 @@ public class Auton_LowSide_2 extends Auton_Basic {
         autoAlignAndFireFromWall(25);
 
         // If we have time, try to drain the flower and shoot again
-        if( runtime.seconds() < 15 ) {
-            // step 3 turn around and approach flower
+        if( runtime.seconds() < 20 ) {
+            // Turn around and approach flower
             flowerBarDown();
             autoSlideToAbout(Poses.LEFT_FLOWER);
 
-            // step 4: Turn on intake and drain flower
+            // Turn on intake and drain flower
             autoDrainFlower();
+        }
 
-            // step 5: Turn back around towards hive, and align and fire immediately
+        // If we STILL have time, go ahead and shoot again:
+        if( runtime.seconds() < 23 ) {
+            // Turn back around towards hive, aligning and firing immediately
             auto360NoScope(Poses.LEFT_FIRING);
         }
 
-        // Slide over towards parking zone and rotate 90 so back faces driver wall:
-        autoSlideToAbout(21, 24, 90);
-
-        // Step 6: backup to wall and hold wall distances in case we get bumped
-        // But stop at 30 seconds to avoid penalties
-        autoHoldDistances(Calibration.AUTON_DIST_PARKING_REAR, Calibration.AUTON_DIST_PARKING_LEFT1);
+        // Slide over towards parking zone and rotate 90 so back faces driver wall, use distance sensors to choose
+        // a side, then park there and hold with distance sensors:
+        autoPark();
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED
     }

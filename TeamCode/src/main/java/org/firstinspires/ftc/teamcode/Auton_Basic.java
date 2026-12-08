@@ -232,7 +232,7 @@ public class Auton_Basic extends LinearOpMode {
         localization.setPose(9, 9, 90);
 
         // Step 1 move forward 6 inches
-        while( opModeIsActive() && distances.WallDist_inches < Calibration.AUTON_DIST_PARKING_REAR && runtime.seconds() < 3 ) {
+        while( opModeIsActive() && distances.WallDist_inches < Calibration.AUTON_PARKING_REARDIST && runtime.seconds() < 3 ) {
             beginLoop("Step 1 (Moving Forward)");
             chassis.drive(0.2, 0, 0);
         }
@@ -241,7 +241,7 @@ public class Auton_Basic extends LinearOpMode {
         // But stop at 30 seconds to avoid penalties
         while( opModeIsActive() && timesNotUp() ) {
             beginLoop("Step 2 (Parking)");
-            holdPositionLeft(Calibration.AUTON_DIST_PARKING_REAR, SLIDE_RIGHT_DIST);
+            holdPositionLeft(Calibration.AUTON_PARKING_REARDIST, SLIDE_RIGHT_DIST);
         }
 
         // Done! Now runOpMode() will take over and disable drives and LED 
@@ -785,16 +785,28 @@ public class Auton_Basic extends LinearOpMode {
         return fired;
     }
 
-    /** Drive directly forward (or back) at full speed for the desired distance */
+    /** Drive directly forward (or back) at full speed for the desired distance, no rotate or forward command */
     void autoRamForward(double forwardInches, double absSpeed)
     {
-        double startX = localization.getX();
-        double startY = localization.getY();
+        Pose2D start = localization.getPose();
         String label = String.format("autoRamForward(%.0f)", forwardInches);
-        while( opModeIsActive() && timesNotUp() && localization.distanceTo(startX, startY) < forwardInches ){
+        while( opModeIsActive() && timesNotUp() && localization.distanceTo(start) < forwardInches ){
             beginLoop(label);
             double forward = absSpeed * Math.signum(forwardInches);
             chassis.drive(forward, 0, 0);
+        }
+        chassis.drive(0,0,0);
+    }
+
+    /** Drive directly right (or left) at full speed for the desired distance, no rotate or forward command */
+    void autoRamSideways(double rightInches, double absSpeed)
+    {
+        Pose2D start = localization.getPose();
+        String label = String.format("autoRamSideways(%.0f)", rightInches);
+        while( opModeIsActive() && timesNotUp() && localization.distanceTo(start) < rightInches ){
+            beginLoop(label);
+            double right = absSpeed * Math.signum(rightInches);
+            chassis.drive(0, right, 0);
         }
         chassis.drive(0,0,0);
     }
@@ -893,9 +905,50 @@ public class Auton_Basic extends LinearOpMode {
     /** Auto loop to just wait for a set number of seconds */
     void autoPause(double pauseSeconds){
         double end = runtime.seconds() + pauseSeconds;
-        while( opModeIsActive() && runtime.seconds() < end ) {
+        while( opModeIsActive() && timesNotUp() && runtime.seconds() < end ) {
             beginLoop("autoPause");
         }
+    }
+
+    /** Slide to parking approach pose, then use distance sensors to choose which side of the parking zone and go there.
+     *  Does not return until the 30-second auton timer expires. */
+    void autoPark()
+    {
+        // First slide over to a good spot to check distance sensors:
+        autoSlideToAbout(Poses.PARKING_APPROACH_CENTER);
+
+        // use distance sensors to check which side (if any) is open
+        double openThresh = 12; // Inches above which to consider the distance "open"
+        boolean leftOpen  = distances.getRearLeft_inches() > openThresh;
+        boolean rightOpen = distances.getRearRight_inches() > openThresh;
+        double targetLeftDist; // How far from left wall we want to end up parked
+
+        if( rightOpen && !leftOpen ){
+            // Only the right side is open. Scoot over and park there.
+            autoSlideToAbout(Poses.PARKING_APPROACH_RIGHT);
+            targetLeftDist = Calibration.AUTON_PARKING_RIGHT_LEFTDIST;
+        }
+        else if( leftOpen ){
+            // Only the left side is open. Scoot over and park there.
+            autoSlideToAbout(Poses.PARKING_APPROACH_LEFT);
+            targetLeftDist = Calibration.AUTON_PARKING_LEFT_LEFTDIST;
+        }
+        else{
+            // Either both open or both occupied. Slide right and check there.
+            autoSlideToAbout(Poses.PARKING_APPROACH_RIGHT);
+            if( distances.getRearLeft_inches() < openThresh || distances.getRearRight_inches() < openThresh ){
+                // There is a robot here. Go back to other side.
+                autoSlideToAbout(Poses.PARKING_APPROACH_LEFT);
+                targetLeftDist = Calibration.AUTON_PARKING_LEFT_LEFTDIST;
+            }
+            else {
+                // No robot here. Go ahead and park
+                targetLeftDist = Calibration.AUTON_PARKING_RIGHT_LEFTDIST;
+            }
+        }
+
+        // Back up to wall and hold there until auton ends
+        autoHoldDistances(Calibration.AUTON_PARKING_REARDIST, targetLeftDist);
     }
 
     /** Auto loop to smoothly rotate to a desired heading (CCW degrees field-relative).
@@ -1067,6 +1120,22 @@ public class Auton_Basic extends LinearOpMode {
             beginLoop(label);
             strafeAlongWall(inchesRear, 0);
         }
+    }
+
+    /** Loop to wait for the hive to tip up until a certain time.
+     *
+     * @param abortTime: OpMode time after which to return False if no hive was detected.
+     */
+    public boolean autoWaitForHiveTip(double abortTime)
+    {
+        while( opModeIsActive() && timesNotUp() && runtime.seconds() < abortTime ){
+            beginLoop("autoWaitForHiveTip");
+            if( checkIfHiveIsTippedUp() ){
+                return true;
+            }
+        }
+        // No hive detected before timeout expired :(
+        return false;
     }
 
     /** Helper function to check the April sensor and return true if the hive is tipped up */

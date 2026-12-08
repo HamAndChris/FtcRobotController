@@ -39,4 +39,19 @@ public class Poses {
     public static final Pose2D GARDEN_APPROACH = new Pose2D(DistanceUnit.INCH,
             130, 36,
             AngleUnit.DEGREES, -90);
+
+    /** Position just outside parking area, toward the left (wall) side. Can be used to check for robots using distance sensors. */
+    public static final Pose2D PARKING_APPROACH_LEFT = new Pose2D(DistanceUnit.INCH,
+            20, 38,
+            AngleUnit.DEGREES, 90);
+
+    /** Position just outside parking area, toward the right (non-wall) side. Can be used to check for robots using distance sensors. */
+    public static final Pose2D PARKING_APPROACH_RIGHT = new Pose2D(DistanceUnit.INCH,
+            52, 38,
+            AngleUnit.DEGREES, 90);
+
+    /** Position just outside parking area, toward the left (wall) side. Can be used to check for robots using distance sensors. */
+    public static final Pose2D PARKING_APPROACH_CENTER = new Pose2D(DistanceUnit.INCH,
+            36, 38,
+            AngleUnit.DEGREES, 90);
 }
