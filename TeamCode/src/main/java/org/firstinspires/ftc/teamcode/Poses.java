@@ -27,11 +27,11 @@ public class Poses {
 
     /** Left ideal firing position */
     public static final Pose2D RIGHT_HIVE_CHECK = new Pose2D(DistanceUnit.INCH,
-            120, 32,
+            120, 30,
             AngleUnit.DEGREES, 135);
 
     /** Intermediate step for traveling from right side to left side */
-    public static final Pose2D RIGHT_TO_LEFT_WAYPOINT = new Pose2D(DistanceUnit.INCH,
+    public static final Pose2D LEFT_HIVE_CHECK = new Pose2D(DistanceUnit.INCH,
             36, 30,
             AngleUnit.DEGREES, 45);
 

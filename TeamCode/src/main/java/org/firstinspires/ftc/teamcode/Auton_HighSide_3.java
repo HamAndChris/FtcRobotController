@@ -95,7 +95,7 @@ public class Auton_HighSide_3 extends Auton_Basic {
         else {
             // Hive did not tip up. Drive across to other side and shoot (rotate a bit first so we don't hit the frame)
             autoRotateToAbout(90);
-            autoSlideToAbout(Poses.RIGHT_TO_LEFT_WAYPOINT);
+            autoSlideToAbout(Poses.LEFT_HIVE_CHECK);
 
             // Line up to ideal firing pose and fire
             auto360NoScope(Poses.LEFT_FIRING);

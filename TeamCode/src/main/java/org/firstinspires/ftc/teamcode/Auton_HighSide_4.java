@@ -72,7 +72,7 @@ public class Auton_HighSide_4 extends Auton_Basic {
         autoDrainFlower();
 
         // Slide over to low side (which should now be tipped up)
-        autoSlideToAbout(Poses.RIGHT_TO_LEFT_WAYPOINT);
+        autoSlideToAbout(Poses.LEFT_HIVE_CHECK);
 
         // Take second shot!
         autoAlignAndFire(30);

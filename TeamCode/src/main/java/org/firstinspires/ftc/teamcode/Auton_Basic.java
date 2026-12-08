@@ -56,7 +56,7 @@ import java.util.List;
  * Other Autonomous modes can extend this class and override the "doAuton" function.
 */
 
-@Autonomous(name="Basic (Slide Right)", group="Robot")
+@Autonomous(name="Basic", group="Robot")
 public class Auton_Basic extends LinearOpMode {
 
     // Hardware objects:
@@ -232,20 +232,13 @@ public class Auton_Basic extends LinearOpMode {
         localization.setPose(9, 9, 90);
 
         // Step 1 move forward 6 inches
-        while( opModeIsActive() && distances.WallDist_inches < Calibration.AUTON_PARKING_REARDIST && runtime.seconds() < 3 ) {
-            beginLoop("Step 1 (Moving Forward)");
-            chassis.drive(0.2, 0, 0);
-        }
+        autoDriveForward(Calibration.AUTON_PARKING_REARDIST, 0.2);
         
         // Step 2 slide right until we're 24 inches from the wall, then hold there so we don't get pushed out of the box
         // But stop at 30 seconds to avoid penalties
-        while( opModeIsActive() && timesNotUp() ) {
-            beginLoop("Step 2 (Parking)");
-            holdPositionLeft(Calibration.AUTON_PARKING_REARDIST, SLIDE_RIGHT_DIST);
-        }
+        autoHoldDistances(Calibration.AUTON_PARKING_REARDIST, SLIDE_RIGHT_DIST);
 
-        // Done! Now runOpMode() will take over and disable drives and LED 
-        return;
+        // Done! Now runOpMode() will take over and disable drives and LED
     }
 
     // Record a call and report telemetry the calculated calls-per-second over the last few calls.
@@ -785,8 +778,8 @@ public class Auton_Basic extends LinearOpMode {
         return fired;
     }
 
-    /** Drive directly forward (or back) at full speed for the desired distance, no rotate or forward command */
-    void autoRamForward(double forwardInches, double absSpeed)
+    /** Drive directly forward (or back) at given speed for the desired distance, no rotate or forward command */
+    void autoDriveForward(double forwardInches, double absSpeed)
     {
         Pose2D start = localization.getPose();
         String label = String.format("autoRamForward(%.0f)", forwardInches);
@@ -798,8 +791,8 @@ public class Auton_Basic extends LinearOpMode {
         chassis.drive(0,0,0);
     }
 
-    /** Drive directly right (or left) at full speed for the desired distance, no rotate or forward command */
-    void autoRamSideways(double rightInches, double absSpeed)
+    /** Drive directly right (or left) at given speed for the desired distance, no rotate or forward command */
+    void autoDriveSideways(double rightInches, double absSpeed)
     {
         Pose2D start = localization.getPose();
         String label = String.format("autoRamSideways(%.0f)", rightInches);
@@ -891,10 +884,10 @@ public class Auton_Basic extends LinearOpMode {
         // jam into flower and back up, repeat as necessary
         for( int i=0; i < Calibration.FLOWER_DRAIN_CYCLES; i++ ) {
             //autoSlideTo(drainX, drainY, heading);
-            autoRamForward(Calibration.AUTON_FLOWER_DIST_DRAIN, Calibration.AUTON_FLOWER_RAM_SPEED);
+            autoDriveForward(Calibration.AUTON_FLOWER_DIST_DRAIN, Calibration.AUTON_FLOWER_RAM_SPEED);
             autoPause(Calibration.AUTON_FLOWER_PAUSE_INNER);
             //autoSlideTo(startX, startY, heading);
-            autoRamForward(-Calibration.AUTON_FLOWER_DIST_DRAIN, Calibration.AUTON_FLOWER_RAM_SPEED);
+            autoDriveForward(-Calibration.AUTON_FLOWER_DIST_DRAIN, Calibration.AUTON_FLOWER_RAM_SPEED);
             autoPause(Calibration.AUTON_FLOWER_PAUSE_OUTER);
         }
 
