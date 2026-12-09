@@ -99,7 +99,7 @@ public class Auton_LowSide extends Auton_Basic {
         //         Stop at 30 seconds to avoid penalties
         while( opModeIsActive() && timesNotUp() ){
             beginLoop("Step 6 (Park)");
-            strafeAlongWall(Calibration.AUTON_PARKING_REARDIST, 0);
+            strafeAlongWall(Poses.PARKING_REAR_WALL_DIST, 0);
         }
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED

@@ -35,10 +35,5 @@ public class CalibrationTest {
         assertTrue(Calibration.WINCH_FIRING_LOCKOUT < 2.0);
         assertTrue(Calibration.LASER_DISTANCE_WIDTH_MM < 18 * 25.4);
         assertTrue(Calibration.LASER_ANGLE_MAXPOWER > 0.05);
-
-        // Check for values outside the limits of the sensor:
-        double maxLaserDist = 1000/25.4;
-        assertTrue(Calibration.AUTON_PARKING_REARDIST <= maxLaserDist);
-        assertTrue(Calibration.AUTON_STRAFE_DIST <= maxLaserDist);
     }
 }

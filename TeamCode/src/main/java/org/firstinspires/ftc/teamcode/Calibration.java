@@ -42,12 +42,8 @@ public final class Calibration
     public static final double AUTON_TIME_LIMIT   = 30;
     /** Inches: How far to come off wall before beginning to look for APRIL tags */
     public static final double AUTON_DIST_STEP1   = 9;
-    /** Inches: Distance to wall in parking zone at end of autonomy */
-    public static final double AUTON_PARKING_REARDIST = 6;
-    /** Inches: Distance to left wall in parking zone at end of autonomy, leftmost option */
-    public static final double AUTON_PARKING_LEFT_LEFTDIST = 12;
-    /** Inches: Distance to left wall in parking zone at end of autonomy, rightmost option */
-    public static final double AUTON_PARKING_RIGHT_LEFTDIST = 42;
+    /** Inches: Distance threshold when checking for parking spot openings */
+    public static final double AUTON_PARKING_DISTANCE_THRESH = 20;
     /** Inches: Distance from center of robot to wall when strafing */
     public static final double AUTON_STRAFE_DIST  = 16;
     /** Inches: Distance from center of robot to wall to approach flowers */
@@ -118,8 +114,8 @@ public final class Calibration
     public static final double LASER_ANGLE_GAIN_P   = 1./200; // Laser angle alignment proportional gain
     public static final double LASER_ANGLE_MAXPOWER = 0.5;
     public static final double LASER_TARGET_DIST_MM = 22 * 25.4; // Target distance from center of robot to wall during strafing
-    public static final double LASER_DIST_GAIN_P    = 1./500;
-    public static final double LASER_DIST_MAXPOWER  = 0.3;
+    public static final double LASER_DIST_GAIN_P    = 1./500;    // MotorSpeed/mm: How much forward/right power to apply when holding laser position
+    public static final double LASER_DIST_MAXPOWER  = 0.5;
     public static final double LASER_SAMPLE_RATE    = 5;         // How often to sample the side lasers in autonomous (Hz)
 
     // LED control values from documentation:

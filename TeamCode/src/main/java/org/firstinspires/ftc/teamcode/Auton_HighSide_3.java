@@ -75,25 +75,19 @@ public class Auton_HighSide_3 extends Auton_Basic {
         autoSlideToAbout(Poses.RIGHT_HIVE_CHECK);
         intakeOff();
 
-        // Wait for hive to tip back up. If it does, shoot. Otherwise, go shoot on the other side.
+        // Wait for hive to tip back up.
         if( autoWaitForHiveTip(22) ){
-            // Line up a little better while letting April alignment take over and fire
+            // Hive tipped back up. Line up and take another shot:
             auto360NoScope(Poses.RIGHT_FIRING);
 
-            // Rotate 90 degrees to the right, so dual distance sensors face the driver wall
+            // Rotate 90 degrees to the right, so distance sensors face the driver wall
             autoSlideToAbout(8*12, 26,90);
 
-            // Quickly slide over near the parking zone
-            autoSlideToAbout(5*12, 24,90);
-
-            // Strafe along driver wall until we're 42 inches from the left wall
-            autoStrafeAlongWallToDistance(Calibration.AUTON_PARKING_REARDIST, Calibration.AUTON_PARKING_RIGHT_LEFTDIST);
-
-            // Hold wall distances in case we get bumped
-            autoHoldDistances(Calibration.AUTON_PARKING_REARDIST, Calibration.AUTON_PARKING_RIGHT_LEFTDIST);
+            // Quickly slide over near the parking zone and use sensors to choose a parking side, starting from right
+            autoParkRight();
         }
         else {
-            // Hive did not tip up. Drive across to other side and shoot (rotate a bit first so we don't hit the frame)
+            // Hive did not tip up. Dash across to other side and shoot (rotate a bit first so we don't hit the frame)
             autoRotateToAbout(90);
             autoSlideToAbout(Poses.LEFT_HIVE_CHECK);
 
@@ -102,7 +96,7 @@ public class Auton_HighSide_3 extends Auton_Basic {
 
             // Slide over towards parking zone and rotate 90 so back faces driver wall, use distance sensors to choose
             // a side, then park there and hold with distance sensors:
-            autoPark();
+            autoParkLeft();
         }
 
 

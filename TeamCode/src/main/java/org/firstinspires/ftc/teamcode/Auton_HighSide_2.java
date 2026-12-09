@@ -81,13 +81,10 @@ public class Auton_HighSide_2 extends Auton_Basic {
         }
 
         // Rotate 90 degrees to the right, so dual distance sensors face the driver wall
-        autoSlideToAbout(8*12, Calibration.AUTON_STRAFE_DIST+9,90);
+        autoSlideToAbout(8*12, 26,90);
 
-        // Strafe along driver wall until we're 42 inches from the left wall
-        autoStrafeAlongWallToDistance(42);
-
-        // backup to wall and hold wall distance in case we get bumped
-        autoHoldDistance(Calibration.AUTON_PARKING_REARDIST);
+        // Quickly slide over near the parking zone and use sensors to choose a parking side, starting from right
+        autoParkRight();
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED
     }

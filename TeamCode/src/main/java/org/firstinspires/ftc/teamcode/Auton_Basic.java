@@ -232,14 +232,15 @@ public class Auton_Basic extends LinearOpMode {
     // without repeating all the setup code.
     public void doAuton()
     {
-        localization.setPose(9, 9, 90);
+        // Set starting pose 12 inches to the left of desired parking spot
+        localization.setPose(Poses.PARKING_LEFTSIDE_X - SLIDE_RIGHT_DIST, 9, 90);
 
         // Step 1 move forward 6 inches
-        autoDriveForward(Calibration.AUTON_PARKING_REARDIST, 0.2);
+        autoDriveForward(Poses.PARKING_REAR_WALL_DIST, 0.2);
         
-        // Step 2 slide right until we're 24 inches from the wall, then hold there so we don't get pushed out of the box
+        // Step 2 slide right 12 inches, then hold there so we don't get pushed out of the box
         // But stop at 30 seconds to avoid penalties
-        autoHoldDistances(Calibration.AUTON_PARKING_REARDIST, SLIDE_RIGHT_DIST);
+        autoHoldWallPositionX(Poses.PARKING_REAR_WALL_DIST, Poses.PARKING_LEFTSIDE_X);
 
         // Done! Now runOpMode() will take over and disable drives and LED
     }
@@ -370,18 +371,13 @@ public class Auton_Basic extends LinearOpMode {
     }
 
     // Apply motor torques to hold the desired distance from rear wall and left distance sensor
-    void holdPositionLeft(double wallDist_inches, double leftDist_inches)
+    void holdWallPositionX(double wallDist_inches, double xInches)
     {
-        double distance;
-        if( Calibration.DISABLE_I2C_DISTANCE_SENSORS ){
-            distance = localization.getX() - 9;
-        } else {
-            distance = distances.getLeft_inches();
-        }
-        double right = (leftDist_inches - distance) * 25.4 * Calibration.LASER_DIST_GAIN_P;
+        double x = localization.getX();
+        double right = (xInches - x) * 25.4 * Calibration.LASER_DIST_GAIN_P;
         right = Math.max(Math.min(right, Calibration.LASER_DIST_MAXPOWER), -Calibration.LASER_DIST_MAXPOWER); // Limit to max left/right command
 
-        telemetry.addData("holdPositionLeft", "tgtt %.1f dist %.1f right %.1f", leftDist_inches, distance, right);
+        telemetry.addData("holdPositionLeft", "targetX %.1f, X %.1f, right %.1f", xInches, x, right);
         strafeAlongWall(wallDist_inches, right);
     }
 
@@ -916,45 +912,69 @@ public class Auton_Basic extends LinearOpMode {
         }
     }
 
+    /** Slide to LEFT parking approach pose, then use distance sensors to choose which side of the parking zone and go there.
+     *  Does not return until the 30-second auton timer expires. */
+    void autoParkLeft() {
+        autoPark(true);
+    }
+
+    /** Slide to RIGHT parking approach pose, then use distance sensors to choose which side of the parking zone and go there.
+     *  Does not return until the 30-second auton timer expires. */
+    void autoParkRight() {
+        autoPark(true);
+    }
+
     /** Slide to parking approach pose, then use distance sensors to choose which side of the parking zone and go there.
      *  Does not return until the 30-second auton timer expires. */
-    void autoPark()
+    void autoPark(boolean leftSideFirst)
     {
+        telemetry.addData("autoPark", "%s", leftSideFirst ? "Left first" : "Right first");
+        Pose2D firstApproach  = leftSideFirst ? Poses.PARKING_APPROACH_LEFT  : Poses.PARKING_APPROACH_RIGHT;
+        Pose2D secondApproach = leftSideFirst ? Poses.PARKING_APPROACH_RIGHT : Poses.PARKING_APPROACH_LEFT;
+        Pose2D firstParking   = leftSideFirst ? Poses.PARKING_LEFT  : Poses.PARKING_RIGHT;
+        Pose2D secondParking  = leftSideFirst ? Poses.PARKING_RIGHT : Poses.PARKING_LEFT;
+
         // First slide over to a good spot to check distance sensors:
-        autoSlideToAbout(Poses.PARKING_APPROACH_CENTER);
+        autoSlideToAbout(firstApproach);
 
-        // use distance sensors to check which side (if any) is open
-        double openThresh = 20; // Inches above which to consider the distance "open"
-        boolean leftOpen  = distances.getRearLeft_inches() > openThresh;
-        boolean rightOpen = distances.getRearRight_inches() > openThresh;
-        double targetLeftDist; // How far from left wall we want to end up parked
+        // Compare the distance sensors to a threshold to decide if the spot is open:
+        double dist1L = distances.getRearLeft_inches();
+        double dist1R = distances.getRearRight_inches();
+        double openThresh = Calibration.AUTON_PARKING_DISTANCE_THRESH;
+        Pose2D parkingPose;
 
-        if( rightOpen && !leftOpen ){
-            // Only the right side is open. Scoot over and park there.
-            autoSlideToAbout(Poses.PARKING_APPROACH_RIGHT);
-            targetLeftDist = Calibration.AUTON_PARKING_RIGHT_LEFTDIST;
+        if( dist1L > openThresh && dist1R > openThresh ){
+            // This side is open, go ahead and slide into place
+            parkingPose = firstParking;
         }
-        else if( leftOpen ){
-            // Only the left side is open. Scoot over and park there.
-            autoSlideToAbout(Poses.PARKING_APPROACH_LEFT);
-            targetLeftDist = Calibration.AUTON_PARKING_LEFT_LEFTDIST;
-        }
-        else{
-            // Either both open or both occupied. Slide right and check there.
-            autoSlideToAbout(Poses.PARKING_APPROACH_RIGHT);
-            if( distances.getRearLeft_inches() < openThresh || distances.getRearRight_inches() < openThresh ){
-                // There is a robot here. Go back to other side.
-                autoSlideToAbout(Poses.PARKING_APPROACH_LEFT);
-                targetLeftDist = Calibration.AUTON_PARKING_LEFT_LEFTDIST;
+        else {
+            // Something might be in the way. Slide over to the other side and check distances again:
+            autoSlideToAbout(secondApproach);
+            double dist2L = distances.getRearLeft_inches();
+            double dist2R = distances.getRearRight_inches();
+            if( dist2L > openThresh && dist2R > openThresh ){
+                // This side is open, go ahead and slide into place
+                parkingPose = secondParking;
             }
             else {
-                // No robot here. Go ahead and park
-                targetLeftDist = Calibration.AUTON_PARKING_RIGHT_LEFTDIST;
+                // Both sides look occupied. Go with whichever one had _more_ space:
+                if( (dist1L+dist1R) > (dist2L+dist2R) ){
+                    // More space on first. Need to slide back over there before parking though.
+                    autoSlideToAbout(firstApproach);
+                    parkingPose = firstParking;
+                }
+                else {
+                    // More space on this side. Already in place to slide into parking
+                    parkingPose = secondParking;
+                }
             }
         }
 
-        // Back up to wall and hold there until auton ends
-        autoHoldDistances(Calibration.AUTON_PARKING_REARDIST, targetLeftDist);
+        // Slide to the desired final spot
+        autoSlideToAbout(parkingPose);
+
+        // Hold position with distance sensors
+        autoHoldDistance(Poses.PARKING_REAR_WALL_DIST);
     }
 
     /** Auto loop to smoothly rotate to a desired heading (CCW degrees field-relative).
@@ -1111,11 +1131,18 @@ public class Auton_Basic extends LinearOpMode {
 
     /** Auto loop to hold the desired distance from a rear and left wall using distance sensors (or odometry).
      *  Stops at 30 seconds to prevent penalties. */
-    public void autoHoldDistances(double inchesRear, double inchesLeft)
+    public void autoHoldWallPositionX(double inchesRear) {
+        autoHoldWallPositionX(inchesRear, localization.getX());
+    }
+
+    /** Auto loop to hold the desired distance from a rear and left wall using distance sensors (or odometry).
+     *  Stops at 30 seconds to prevent penalties. */
+    public void autoHoldWallPositionX(double inchesRear, double xInches)
     {
+        String label = String.format("autoHoldWallPositionX, %.1f rear, %.1f x", inchesRear, xInches);
         while( opModeIsActive() && timesNotUp() ){
-            beginLoop("autoHoldDistances");
-            holdPositionLeft(inchesRear, inchesLeft);
+            beginLoop(label);
+            holdWallPositionX(inchesRear, xInches);
         }
     }
 

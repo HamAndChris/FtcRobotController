@@ -83,7 +83,7 @@ public class Auton_LowSide_2 extends Auton_Basic {
 
         // Slide over towards parking zone and rotate 90 so back faces driver wall, use distance sensors to choose
         // a side, then park there and hold with distance sensors:
-        autoPark();
+        autoParkLeft();
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED
     }

@@ -102,7 +102,7 @@ public class Auton_High_Side extends Auton_Basic {
         // Step 5: Strafe along driver wall until we hit something or are stopped (but stop at 30 sec so no penalties)
         while( opModeIsActive() && timesNotUp() ){
             beginLoop("Step 5 (Parking)");
-            strafeAlongWall(Calibration.AUTON_PARKING_REARDIST, -Calibration.AUTON_STRAFE_SPEED);
+            strafeAlongWall(Poses.PARKING_REAR_WALL_DIST, -Calibration.AUTON_STRAFE_SPEED);
         }
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED
