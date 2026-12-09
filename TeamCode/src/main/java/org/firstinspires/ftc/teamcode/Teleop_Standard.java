@@ -133,8 +133,9 @@ public class Teleop_Standard extends OpMode {
         // Initialize the IMU and localization algorithm:
         localization = new Localization(hardwareMap, telemetry);
 
-        // Initialize the April tag camera:
+        // Initialize the April tag camera, but disable it until needed to save CPU:
         aprilSensing = new AprilSensing(teamColor(), hardwareMap, telemetry, localization);
+        aprilSensing.disableProcessing();
 
         // Set the control and expansion hub to "bulk read" mode to improve performance
         allHubs = hardwareMap.getAll(LynxModule.class);
@@ -270,6 +271,7 @@ public class Teleop_Standard extends OpMode {
         else if (gamepad1.right_bumper) {
             // Right bumper is now April tag AUTO AIMBOT MODE.
             // If the Left bumper is also pressed, it enables SUPER AIMBOT which also strafes to directly in front.
+            aprilSensing.enableProcessing();
             aprilSensing.performSensing( forward, right, rotate, gamepad1.left_bumper );
             LEDColor = colorForAprilAlignment();
 
@@ -281,8 +283,12 @@ public class Teleop_Standard extends OpMode {
         else {
             if (gamepad1.left_bumper) {
                 // Left bumper is now April tag DISPLAY ONLY mode.
+                aprilSensing.enableProcessing();
                 aprilSensing.performSensing(forward, right, rotate);
                 LEDColor = colorForAprilAlignment();
+            } else {
+                // Disable April processing to save CPU:
+                aprilSensing.disableProcessing();
             }
             // Apply gamepad inputs commands:
             chassis.drive(forward, right, rotate);

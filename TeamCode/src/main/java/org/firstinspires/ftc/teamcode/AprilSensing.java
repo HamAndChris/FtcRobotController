@@ -175,6 +175,16 @@ public class AprilSensing {
         return Math.max( Math.min(input,  maxMagnitude),  -maxMagnitude );
     }
 
+    /** Enable the processing of April tags. Do this before alignment if it has been disabled to save CPU. */
+    void enableProcessing(){
+        visionPortal.setProcessorEnabled(aprilTag, true);
+    }
+
+    /** Disable the processing of April tags. Do this to save CPU, but remember to re-enable before aligning. */
+    void disableProcessing(){
+        visionPortal.setProcessorEnabled(aprilTag, false);
+    }
+
     /** Apply alignment control loops to the detected tag cluster */
     void applyAlignmentControlLoop(AprilTagClusterDetection clusterDet, double right, boolean superAlign)
     {

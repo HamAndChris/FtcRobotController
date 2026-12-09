@@ -69,7 +69,6 @@ public class Auton_Basic extends LinearOpMode {
     private List<LynxModule> allHubs;
 
     // Helper files:
-    AprilTagProcessor aprilTag;
     AprilSensing      aprilSensing;
     Distances         distances;
     Localization      localization;
@@ -712,6 +711,7 @@ public class Auton_Basic extends LinearOpMode {
         double decel_InchPerSec2  = Calibration.AUTON_COMBINED_DECEL * Calibration.MAX_SPEED_INCHES_PER_S;
         String label = String.format("auto360NoScope(%.0f, %.0f, %.0f)", xInches, yInches, headingDeg);
         boolean decelerating = false, fired = false;
+        aprilSensing.enableProcessing();
 
         while( opModeIsActive() && timesNotUp() ){
 //                && (!decelerating || currentSpeed3D > Calibration.AUTON_STOPPED_THRESHOLD) ){
@@ -767,6 +767,9 @@ public class Auton_Basic extends LinearOpMode {
         }
         // Stop drive motors
         chassis.drive(0,0,0);
+
+        // Disable April tag processing to save CPU when we're not using it:
+        aprilSensing.disableProcessing();
 
         setLEDTeamColor(); // Reset LED to team color after april alignment
 
@@ -1091,6 +1094,7 @@ public class Auton_Basic extends LinearOpMode {
         String label = String.format("autoAlignAndFire(%.0f, %.0f)", abortTime, forwardWalk);
         double currentForward = 0;
         double lastTime = runtime.seconds();
+        aprilSensing.enableProcessing();
 
         while( opModeIsActive() && timesNotUp() && runtime.seconds() < abortTime ) {
             beginLoop(label);
@@ -1118,6 +1122,9 @@ public class Auton_Basic extends LinearOpMode {
         }
         // Stop motors:
         chassis.drive(0, 0, 0);
+
+        // Disable April tag processing to save CPU when we're not using it:
+        aprilSensing.disableProcessing();
 
         setLEDTeamColor(); // Reset LED to team color after april alignment
 
