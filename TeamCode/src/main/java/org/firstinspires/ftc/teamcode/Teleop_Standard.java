@@ -275,6 +275,9 @@ public class Teleop_Standard extends OpMode {
 
             chassis.drive( aprilSensing.Forward, aprilSensing.Right, aprilSensing.Rotate );
         }
+        else if( gamepad1.right_trigger > 0.5 ){
+            strafeAlongWall(right);
+        }
         else {
             if (gamepad1.left_bumper) {
                 // Left bumper is now April tag DISPLAY ONLY mode.

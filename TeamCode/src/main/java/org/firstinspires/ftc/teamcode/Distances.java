@@ -147,27 +147,17 @@ public class Distances {
         rearLeft_mm /= FILTER_SIZE;
         rearRight_mm /= FILTER_SIZE;
 
-        // Switch between IMU and angle sensors:
-        //if(WallAngleValid){
-            // Calculate angle based on TRIGONOMETRY!!!
-            WallAngle_Rads = Math.atan((rearRight_mm-rearLeft_mm) / Calibration.LASER_DISTANCE_WIDTH_MM);
-            WallAngle_Deg = WallAngle_Rads * 180 / 3.1415926535897932384626433;
+        // Calculate angle based on TRIGONOMETRY!!!
+        // Note: We want positive = counter-clockwise
+        WallAngle_Rads = Math.atan((rearRight_mm-rearLeft_mm) / Calibration.LASER_DISTANCE_WIDTH_MM);
+        WallAngle_Deg = Math.toDegrees(WallAngle_Rads);
 
-            // Use trigonometry again to correct true wall distance from center of rear bumper (NOT center of robot)
-            double hypotenuse = (rearLeft_mm + rearRight_mm)/2;
-            WallDist_mm = hypotenuse * Math.abs(Math.cos(WallAngle_Rads));
-            WallDist_inches = WallDist_mm / 25.4;
+        // Use trigonometry again to correct true wall distance from center of rear bumper (NOT center of robot)
+        double hypotenuse = (rearLeft_mm + rearRight_mm)/2;
+        WallDist_mm = hypotenuse * Math.abs(Math.cos(WallAngle_Rads));
+        WallDist_inches = WallDist_mm / 25.4;
 
-            wallAngleWhenLastValid = WallAngle_Deg;
-//        }
-//        else {
-//            // Angle sensors not valid. Use IMU dead reckoning instead (angle only)
-//            double currentIMU = Localization.getIMUAngle();
-//            if( lastWallAngleValid ){
-//                imuAngleWhenLastValid = currentIMU;
-//            }
-//            WallAngle_Deg = (currentIMU - imuAngleWhenLastValid) + wallAngleWhenLastValid;
-//        }
+        wallAngleWhenLastValid = WallAngle_Deg;
         lastWallAngleValid = WallAngleValid;
 
         telemetry.addData("Rear Lasers", "%.1f, %.1f mm", rearLeft_mm, rearRight_mm);

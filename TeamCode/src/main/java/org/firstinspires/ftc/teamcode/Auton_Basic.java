@@ -161,6 +161,9 @@ public class Auton_Basic extends LinearOpMode {
             redTeam = prevRedTeam;
         }
 
+        // Set the flower bar up when initializing auton
+        flowerBarUp();
+
         while( opModeInInit() ){
             beginLoop("Waiting for Start");
             //telemetry.addData("Description", modeDescription());
@@ -714,8 +717,8 @@ public class Auton_Basic extends LinearOpMode {
         String label = String.format("auto360NoScope(%.0f, %.0f, %.0f)", xInches, yInches, headingDeg);
         boolean decelerating = false, fired = false;
 
-        while( opModeIsActive() && timesNotUp()
-                && (!decelerating || currentSpeed3D > Calibration.AUTON_STOPPED_THRESHOLD) ){
+        while( opModeIsActive() && timesNotUp() ){
+//                && (!decelerating || currentSpeed3D > Calibration.AUTON_STOPPED_THRESHOLD) ){
             beginLoop(label);
 
             // Calculate timestep:
@@ -757,6 +760,7 @@ public class Auton_Basic extends LinearOpMode {
             AlineToAprilTag(forward, right, rotate);
             if( aprilSensing.OnTarget ){
                 // Successfully aligned to april tag. Fire away!
+                autoPause(Calibration.AUTON_ALIGN_SETTLING_PAUSE);
                 launchCatapult();
                 fired = true;
 
@@ -782,8 +786,8 @@ public class Auton_Basic extends LinearOpMode {
     void autoDriveForward(double forwardInches, double absSpeed)
     {
         Pose2D start = localization.getPose();
-        String label = String.format("autoRamForward(%.0f)", forwardInches);
-        while( opModeIsActive() && timesNotUp() && localization.distanceTo(start) < forwardInches ){
+        String label = String.format("autoDriveForward(%.1f)", forwardInches);
+        while( opModeIsActive() && timesNotUp() && localization.distanceTo(start) < Math.abs(forwardInches) ){
             beginLoop(label);
             double forward = absSpeed * Math.signum(forwardInches);
             chassis.drive(forward, 0, 0);
@@ -795,8 +799,8 @@ public class Auton_Basic extends LinearOpMode {
     void autoDriveSideways(double rightInches, double absSpeed)
     {
         Pose2D start = localization.getPose();
-        String label = String.format("autoRamSideways(%.0f)", rightInches);
-        while( opModeIsActive() && timesNotUp() && localization.distanceTo(start) < rightInches ){
+        String label = String.format("autoDriveSideways(%.1f)", rightInches);
+        while( opModeIsActive() && timesNotUp() && localization.distanceTo(start) < Math.abs(rightInches) ){
             beginLoop(label);
             double right = absSpeed * Math.signum(rightInches);
             chassis.drive(0, right, 0);
@@ -886,6 +890,15 @@ public class Auton_Basic extends LinearOpMode {
             //autoSlideTo(drainX, drainY, heading);
             autoDriveForward(Calibration.AUTON_FLOWER_DIST_DRAIN, Calibration.AUTON_FLOWER_RAM_SPEED);
             autoPause(Calibration.AUTON_FLOWER_PAUSE_INNER);
+
+            // EXPERIMENTAL: Shimmy left and right
+            chassis.drive(0,0,1.0);
+            autoPause(0.2);
+            chassis.drive(0,0,-1.0);
+            autoPause(0.2);
+            chassis.drive(0,0,0);
+            autoPause(Calibration.AUTON_FLOWER_PAUSE_INNER);
+
             //autoSlideTo(startX, startY, heading);
             autoDriveForward(-Calibration.AUTON_FLOWER_DIST_DRAIN, Calibration.AUTON_FLOWER_RAM_SPEED);
             autoPause(Calibration.AUTON_FLOWER_PAUSE_OUTER);
@@ -911,7 +924,7 @@ public class Auton_Basic extends LinearOpMode {
         autoSlideToAbout(Poses.PARKING_APPROACH_CENTER);
 
         // use distance sensors to check which side (if any) is open
-        double openThresh = 12; // Inches above which to consider the distance "open"
+        double openThresh = 20; // Inches above which to consider the distance "open"
         boolean leftOpen  = distances.getRearLeft_inches() > openThresh;
         boolean rightOpen = distances.getRearRight_inches() > openThresh;
         double targetLeftDist; // How far from left wall we want to end up parked
@@ -1075,6 +1088,7 @@ public class Auton_Basic extends LinearOpMode {
             AlineToAprilTag(forwardDesired, 0, 0);
             if( aprilSensing.OnTarget ){
                 // Successfully aligned to april tag. Fire away!
+                autoPause(Calibration.AUTON_ALIGN_SETTLING_PAUSE);
                 launchCatapult();
                 fired = true;
 

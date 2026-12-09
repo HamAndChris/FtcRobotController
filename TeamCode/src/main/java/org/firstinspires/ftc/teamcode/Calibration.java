@@ -51,17 +51,19 @@ public final class Calibration
     /** Inches: Distance from center of robot to wall when strafing */
     public static final double AUTON_STRAFE_DIST  = 16;
     /** Inches: Distance from center of robot to wall to approach flowers */
-    public static final double AUTON_FLOWER_DIST_APPROACH = 20;
+    public static final double AUTON_FLOWER_DIST_APPROACH = 24;
     /** Inches: Travel distance to drain flowers (subtract from FLOWER_APPROACH to get distance from wall) */
-    public static final double AUTON_FLOWER_DIST_DRAIN = 8;
+    public static final double AUTON_FLOWER_DIST_DRAIN = 12;
     /** Seconds: How long to hold with bar inside flower */
-    public static final double AUTON_FLOWER_PAUSE_INNER = 1.5;
+    public static final double AUTON_FLOWER_PAUSE_INNER = 1.0;
     /** Seconds: How long to hold with bar outside flower */
     public static final double AUTON_FLOWER_PAUSE_OUTER = 1;
     /** MotorSpeed: How much speed to apply when ramming into the flower */
     public static final double AUTON_FLOWER_RAM_SPEED = 0.5;
     /** True/false: Whether to always strafe to the center of the hive before firing */
     public static final boolean AUTON_SUPER_ALIGN = true;
+    /** Seconds: How long to pause after alignment is achieved before firing  */
+    public static final double AUTON_ALIGN_SETTLING_PAUSE = 0.5;
 
     // Autonomous motion profiling calibrations:
 
@@ -113,7 +115,7 @@ public final class Calibration
 
     // Laser distance sensor calibrations:
     public static final double LASER_DISTANCE_WIDTH_MM = 12.375 * 25.4;
-    public static final double LASER_ANGLE_GAIN_P   = 1./800; // Laser angle alignment proportional gain
+    public static final double LASER_ANGLE_GAIN_P   = 1./200; // Laser angle alignment proportional gain
     public static final double LASER_ANGLE_MAXPOWER = 0.5;
     public static final double LASER_TARGET_DIST_MM = 22 * 25.4; // Target distance from center of robot to wall during strafing
     public static final double LASER_DIST_GAIN_P    = 1./500;
