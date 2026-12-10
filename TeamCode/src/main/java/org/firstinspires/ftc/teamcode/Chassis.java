@@ -85,6 +85,68 @@ public class Chassis
         setPowerCached(backRightDrive, maxSpeed * (backRightPower / maxPower));
     }
 
+    /*
+     *  Begins a relative move, based on encoder counts.
+     *  Encoders are not reset as the move is based on the current position.
+     *  Move will continue until it's finished (check by calling drivePositionBusy()), or stopped with stopDrivePosition()
+     */
+    public void startDrivePosition(double speed, double forward, double right, double rotate) {
+        int newFrontLeftTarget;
+        int newFrontRightTarget;
+        int newBackLeftTarget;
+        int newBackRightTarget;
+
+        // This calculates the power needed for each wheel based on the amount of forward,
+        // strafe right, and rotate
+        double frontLeftInches = forward + right + rotate;
+        double frontRightInches = forward - right - rotate;
+        double backRightInches = forward + right - rotate;
+        double backLeftInches = forward - right + rotate;
+
+        // Determine new target position, and pass to motor controller
+        newFrontLeftTarget = frontLeftDrive.getCurrentPosition() + (int) (frontLeftInches * Calibration.COUNTS_PER_INCH);
+        newBackLeftTarget = backLeftDrive.getCurrentPosition() + (int) (backLeftInches * Calibration.COUNTS_PER_INCH);
+        newFrontRightTarget = frontRightDrive.getCurrentPosition() + (int) (frontRightInches * Calibration.COUNTS_PER_INCH);
+        newBackRightTarget = backRightDrive.getCurrentPosition() + (int) (backRightInches * Calibration.COUNTS_PER_INCH);
+        frontLeftDrive.setTargetPosition(newFrontLeftTarget);
+        frontRightDrive.setTargetPosition(newFrontRightTarget);
+        backLeftDrive.setTargetPosition(newBackLeftTarget);
+        backRightDrive.setTargetPosition(newBackRightTarget);
+
+        // Turn On RUN_TO_POSITION
+        frontLeftDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        frontRightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        backLeftDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        backRightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+
+        // reset the timeout time and start motion.
+        frontLeftDrive.setPower(Math.abs(speed));
+        frontRightDrive.setPower(Math.abs(speed));
+        backLeftDrive.setPower(Math.abs(speed));
+        backRightDrive.setPower(Math.abs(speed));
+    }
+
+    /** Return true if a previous startDrivePosition() command is not finished yet */
+    boolean drivePositionBusy() {
+        return frontLeftDrive.isBusy() || frontRightDrive.isBusy() || backLeftDrive.isBusy() || backRightDrive.isBusy();
+    }
+
+    /** Halt any ongoing startDrivePosition command, and reset drives back to normal driving mode. */
+    void stopDrivePosition()
+    {
+        // Stop all motion;
+        frontLeftDrive.setPower(0);
+        frontRightDrive.setPower(0);
+        backLeftDrive.setPower(0);
+        backRightDrive.setPower(0);
+
+        // Turn off RUN_TO_POSITION
+        frontLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        frontRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        backLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        backRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+    }
+
     /** Helper function to speed up loop time */
     void setPowerCached(DcMotor motor, double power){
         // Get previous power value:
