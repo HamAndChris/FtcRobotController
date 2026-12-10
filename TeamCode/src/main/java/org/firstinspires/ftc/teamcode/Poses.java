@@ -47,11 +47,11 @@ public class Poses {
     /** Inches: Y position to approach the parking zone and check for openings with the distance sensors */
     public static final double PARKING_APPROACH_Y = 38;
     /** Inches: Final X position when parking on LEFT side of the parking zone */
-    public static final double PARKING_LEFTSIDE_X = 20;
+    public static final double PARKING_LEFTSIDE_X = 24;
     /** Inches: Final X position when parking on RIGHT side of the parking zone */
-    public static final double PARKING_RIGHTSIDE_X = 52;
+    public static final double PARKING_RIGHTSIDE_X = 48;
     /** Inches: How much to bias towards the center of parking zone when inspecting with distance sensors */
-    public static final double PARKING_APPROACH_INSET_X = 8;
+    public static final double PARKING_APPROACH_INSET_X = 6;
 
     /** Final parking position for the LEFT side of the parking zone */
     public static final Pose2D PARKING_LEFT = new Pose2D(DistanceUnit.INCH,

@@ -71,20 +71,29 @@ public class Auton_HighSide_2 extends Auton_Basic {
         autoDrainFlower();
 
         // Slide back over to hive so we can check if it's still tipped up
-        autoSlideToAbout(Poses.RIGHT_FIRING);
+        autoSlideToAbout(Poses.RIGHT_HIVE_CHECK);
         intakeOff();
 
-        // Check if the hive is still tipped up. If so, shoot again
-        if( checkIfHiveIsTippedUp() ){
-            // Shoot again!
-            autoAlignAndFire(25);
+        // Wait for hive to tip back up.
+        if( autoWaitForHiveTip(22) ){
+            // Hive tipped back up. Line up and take another shot:
+            auto360NoScope(Poses.RIGHT_FIRING);
+
+            // Rotate 90 degrees to the right, so distance sensors face the driver wall
+            autoSlideToAbout(8*12, 26,90);
+
+            // Quickly slide over near the parking zone and use sensors to choose a parking side, starting from right
+            autoParkRight();
         }
+        else {
+            // Hive did not tip up. Just go park.
 
-        // Rotate 90 degrees to the right, so dual distance sensors face the driver wall
-        autoSlideToAbout(8*12, 26,90);
+            // Rotate 90 degrees to the right, so distance sensors face the driver wall
+            autoSlideToAbout(8*12, 26,90);
 
-        // Quickly slide over near the parking zone and use sensors to choose a parking side, starting from right
-        autoParkRight();
+            // Quickly slide over near the parking zone and use sensors to choose a parking side, starting from right
+            autoParkRight();
+        }
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED
     }

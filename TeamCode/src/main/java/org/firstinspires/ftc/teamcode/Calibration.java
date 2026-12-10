@@ -134,8 +134,8 @@ public final class Calibration
     public static final double LED_READY_TO_FIRE = LED_GREEN;
 
     // Flower Bar positions:
-    public static final double FLOWER_BAR_UP = 0.36;
-    public static final double FLOWER_BAR_DOWN = 0.81;
+    public static final double FLOWER_BAR_UP = 0.6;
+    public static final double FLOWER_BAR_DOWN = 0.99;
 
 
     // Calculate the COUNTS_PER_INCH for your specific drive train.

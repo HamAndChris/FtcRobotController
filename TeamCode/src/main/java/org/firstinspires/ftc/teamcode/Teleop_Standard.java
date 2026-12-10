@@ -288,7 +288,7 @@ public class Teleop_Standard extends OpMode {
                 LEDColor = colorForAprilAlignment();
             } else {
                 // Disable April processing to save CPU:
-                aprilSensing.disableProcessing();
+                //aprilSensing.disableProcessing();
             }
             // Apply gamepad inputs commands:
             chassis.drive(forward, right, rotate);

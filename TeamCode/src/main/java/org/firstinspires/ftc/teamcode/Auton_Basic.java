@@ -769,7 +769,7 @@ public class Auton_Basic extends LinearOpMode {
         chassis.drive(0,0,0);
 
         // Disable April tag processing to save CPU when we're not using it:
-        aprilSensing.disableProcessing();
+        //aprilSensing.disableProcessing();
 
         setLEDTeamColor(); // Reset LED to team color after april alignment
 
@@ -891,11 +891,11 @@ public class Auton_Basic extends LinearOpMode {
             autoPause(Calibration.AUTON_FLOWER_PAUSE_INNER);
 
             // EXPERIMENTAL: Shimmy left and right
-            chassis.drive(0,0,1.0);
-            autoPause(0.2);
-            chassis.drive(0,0,-1.0);
-            autoPause(0.2);
-            chassis.drive(0,0,0);
+//            chassis.drive(0,0,1.0);
+//            autoPause(0.2);
+//            chassis.drive(0,0,-1.0);
+//            autoPause(0.2);
+//            chassis.drive(0,0,0);
             autoPause(Calibration.AUTON_FLOWER_PAUSE_INNER);
 
             //autoSlideTo(startX, startY, heading);
@@ -924,7 +924,7 @@ public class Auton_Basic extends LinearOpMode {
     /** Slide to RIGHT parking approach pose, then use distance sensors to choose which side of the parking zone and go there.
      *  Does not return until the 30-second auton timer expires. */
     void autoParkRight() {
-        autoPark(true);
+        autoPark(false);
     }
 
     /** Slide to parking approach pose, then use distance sensors to choose which side of the parking zone and go there.
@@ -975,6 +975,10 @@ public class Auton_Basic extends LinearOpMode {
 
         // Slide to the desired final spot
         autoSlideToAbout(parkingPose);
+
+        // Experimental: Disable winch now so that motor doesn't move between modes
+        winchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        catapultState = CatapultState.IDLE;
 
         // Hold position with distance sensors
         autoHoldDistance(Poses.PARKING_REAR_WALL_DIST);
@@ -1124,7 +1128,7 @@ public class Auton_Basic extends LinearOpMode {
         chassis.drive(0, 0, 0);
 
         // Disable April tag processing to save CPU when we're not using it:
-        aprilSensing.disableProcessing();
+        //aprilSensing.disableProcessing();
 
         setLEDTeamColor(); // Reset LED to team color after april alignment
 
