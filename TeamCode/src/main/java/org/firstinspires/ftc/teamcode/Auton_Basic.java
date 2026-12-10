@@ -122,34 +122,9 @@ public class Auton_Basic extends LinearOpMode {
         for (LynxModule hub : allHubs) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
-        magnetSensor = hardwareMap.get(DigitalChannel.class, "MagSensor");
-        intakeMotor1 = hardwareMap.get(DcMotor.class, "IntakeMotor");
-        intakeMotor2 = hardwareMap.get(DcMotor.class, "IntakeMotor2");
-        winchMotor = hardwareMap.get(DcMotor.class, "WinchMotor");
-        ledIndicator = hardwareMap.get(Servo.class, "Indicator");
-        flowerBar    = hardwareMap.get(Servo.class, "FlowerBar");
 
-        // We set the left motors in reverse which is needed for drive trains where the left
-        // motors are opposite to the right ones.
-        winchMotor.setDirection(DcMotor.Direction.REVERSE);
-        intakeMotor1.setDirection(DcMotor.Direction.REVERSE);
-        intakeMotor2.setDirection(DcMotor.Direction.REVERSE);
-
-        // Make motors brake when stopping
-        winchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-
-        // Initialize the chassis motors
-        chassis = new Chassis(hardwareMap, telemetry);
-
-        // Initialize the distance sensing algorithm:
-        distances = new Distances(hardwareMap, telemetry);
-
-        // Initialize the IMU and localization algorithm:
-        localization = new Localization(hardwareMap, telemetry);
-
-        // Initialize the APRIL tag sensing / webcam
-        aprilSensing = new AprilSensing(teamColor(), hardwareMap, telemetry, localization);
-
+        // Initialize the hardware devices:
+        initializeDevices();
 
         /* ********** Keep the winch wound while we wait for user to press START ************ */
 
@@ -207,20 +182,15 @@ public class Auton_Basic extends LinearOpMode {
         setLEDTeamColor();
         aprilSensing.setTeamColor(teamColor());
 
-
         /* *********** Call doAuton, which will be overridden by other auton modes ********** */
 
         runtime.reset(); // Set runtime to zero for timing
         doAuton();
 
-
-        /* **************************** Wrap everything up.  ************************** */
+        /* ******************************* Wrap everything up.  ***************************** */
 
         // After all steps complete, make sure to stop and turn off the LED:
-        chassis.drive(0, 0, 0);
-        intakeOff();
-        flowerBarUp();
-        setLED(Calibration.LED_OFF);
+        shutdownDevices();
 
         telemetry.addData("Autonomy", "Complete");
         telemetry.update();
@@ -242,6 +212,45 @@ public class Auton_Basic extends LinearOpMode {
         autoHoldWallPositionX(Poses.PARKING_REAR_WALL_DIST, Poses.PARKING_LEFTSIDE_X);
 
         // Done! Now runOpMode() will take over and disable drives and LED
+    }
+
+    /** Initialize the hardware mapped devices. Available for override by auton modes that extend this one. */
+    public void initializeDevices() {
+        magnetSensor = hardwareMap.get(DigitalChannel.class, "MagSensor");
+        intakeMotor1 = hardwareMap.get(DcMotor.class, "IntakeMotor");
+        intakeMotor2 = hardwareMap.get(DcMotor.class, "IntakeMotor2");
+        winchMotor = hardwareMap.get(DcMotor.class, "WinchMotor");
+        ledIndicator = hardwareMap.get(Servo.class, "Indicator");
+        flowerBar    = hardwareMap.get(Servo.class, "FlowerBar");
+
+        // We set the left motors in reverse which is needed for drive trains where the left
+        // motors are opposite to the right ones.
+        winchMotor.setDirection(DcMotor.Direction.REVERSE);
+        intakeMotor1.setDirection(DcMotor.Direction.REVERSE);
+        intakeMotor2.setDirection(DcMotor.Direction.REVERSE);
+
+        // Make motors brake when stopping
+        winchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
+        // Initialize the chassis motors
+        chassis = new Chassis(hardwareMap, telemetry);
+
+        // Initialize the distance sensing algorithm:
+        distances = new Distances(hardwareMap, telemetry);
+
+        // Initialize the IMU and localization algorithm:
+        localization = new Localization(hardwareMap, telemetry);
+
+        // Initialize the APRIL tag sensing / webcam
+        aprilSensing = new AprilSensing(teamColor(), hardwareMap, telemetry, localization);
+    }
+
+    /** Return all the hardware devices to their "off" state. Available for override by auton modes that extend this one. */
+    public void shutdownDevices() {
+        chassis.drive(0, 0, 0);
+        intakeOff();
+        flowerBarUp();
+        setLED(Calibration.LED_OFF);
     }
 
     // Record a call and report telemetry the calculated calls-per-second over the last few calls.
@@ -977,8 +986,8 @@ public class Auton_Basic extends LinearOpMode {
         autoSlideToAbout(parkingPose);
 
         // Experimental: Disable winch now so that motor doesn't move between modes
-        winchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        catapultState = CatapultState.IDLE;
+//        winchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+//        catapultState = CatapultState.IDLE;
 
         // Hold position with distance sensors
         autoHoldDistance(Poses.PARKING_REAR_WALL_DIST);
