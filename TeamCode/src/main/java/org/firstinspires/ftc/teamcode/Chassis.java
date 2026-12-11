@@ -55,6 +55,11 @@ public class Chassis
     }
 
     /** Apply the desired translational and rotational commands to the drive motors. */
+    void drive(DriveCommand cmd) {
+        drive(cmd.forward, cmd.right, cmd.rotate);
+    }
+
+    /** Apply the desired translational and rotational commands to the drive motors. */
     void drive(double forward, double right, double rotate)
     {
         double maxPower = 1;
@@ -96,6 +101,16 @@ public class Chassis
         if( Math.abs(power - prevPower) > 0.02 || (power == 0.0 && prevPower != 0.0) ) {
             motor.setPower(power);
             cachedMotorPowers.put(motor, power);
+        }
+    }
+
+    /** Helper class for passing drive commands around as a single object */
+    public static class DriveCommand {
+        public double forward, right, rotate;
+        public DriveCommand(double forward, double right, double rotate){
+            this.forward = forward;
+            this.right = right;
+            this.rotate = rotate;
         }
     }
 }

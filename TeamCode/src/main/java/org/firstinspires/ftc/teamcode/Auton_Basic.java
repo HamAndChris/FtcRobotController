@@ -73,6 +73,7 @@ public class Auton_Basic extends LinearOpMode {
     Distances         distances;
     Localization      localization;
     Chassis           chassis;
+    MotionControls    motionControls;
 
     // Winch state machine variables:
     enum CatapultState { IDLE, WINDING, DOWN, LAUNCHING }
@@ -243,6 +244,9 @@ public class Auton_Basic extends LinearOpMode {
 
         // Initialize the APRIL tag sensing / webcam
         aprilSensing = new AprilSensing(teamColor(), hardwareMap, telemetry, localization);
+
+        // Initialize motion controls calculations
+        motionControls = new MotionControls(localization, telemetry);
     }
 
     /** Return all the hardware devices to their "off" state. Available for override by auton modes that extend this one. */
@@ -564,6 +568,11 @@ public class Auton_Basic extends LinearOpMode {
         return Math.max(Math.min(result, maxMagnitude), -maxMagnitude);
     }
 
+    /** Apply a symmetrical magnitude-only limit */
+    double applyLimit(double desired, double maxMagnitude){
+        return Math.max( Math.min(desired, maxMagnitude), -maxMagnitude );
+    }
+
     /** Apply a rate + magnitude limit. Rate limit applies in both directions. */
     double applyLimitsSymmetrical(double desired, double last, double rateLimit, double maxMagnitude, double dt){
         // Calculate max allowed increase based on rate limit and passage of time:
@@ -572,7 +581,7 @@ public class Auton_Basic extends LinearOpMode {
 
         // Allow only that much increase or decrease
         result = Math.max(Math.min(desired, last + maxIncrease), last - maxIncrease);
-        return Math.max(Math.min(result, maxMagnitude), -maxMagnitude);
+        return applyLimit(result, maxMagnitude);
     }
 
     /** Apply a rate + magnitude limit. Rate limit applies in both directions with separate accel/decel. */
@@ -592,7 +601,7 @@ public class Auton_Basic extends LinearOpMode {
         else {
             result = Math.min(Math.max(desired, last - maxIncrease), last + maxDecrease);
         }
-        return Math.max(Math.min(result, maxMagnitude), -maxMagnitude);
+        return applyLimit(result, maxMagnitude);
     }
 
     /** Auto loop to smoothly drive to a desired X/Y position in a straight line using odometry.
@@ -989,8 +998,13 @@ public class Auton_Basic extends LinearOpMode {
 //        winchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 //        catapultState = CatapultState.IDLE;
 
-        // Hold position with distance sensors
-        autoHoldDistance(Poses.PARKING_REAR_WALL_DIST);
+        // Hold position with (or without) distance sensors
+        if( Calibration.PARKING_USE_LASERS ) {
+            autoHoldWallPositionX(Poses.PARKING_REAR_WALL_DIST);
+        }
+        else {
+            autoHoldPositionNoLasers();
+        }
     }
 
     /** Auto loop to smoothly rotate to a desired heading (CCW degrees field-relative).
@@ -1166,13 +1180,19 @@ public class Auton_Basic extends LinearOpMode {
         }
     }
 
-    /** Auto loop to hold the desired distance from a rear wall, using distance sensors (or odometry).
+    /** Auto loop to hold the current X/Y/Heading, resisting attempts to be pushed around. Uses odometry and IMU only.
      *  Stops at 30 seconds to prevent penalties. */
-    public void autoHoldDistance(double inchesRear) {
-        String label = String.format("autoHoldDistance, %.1f inches", inchesRear);
+    public void autoHoldPositionNoLasers()
+    {
+        Pose2D startingPose = localization.getPose();
+        String label = String.format("autoHoldPosition(%.1f, %.1f, %.1f)",
+                startingPose.getX(DistanceUnit.INCH), startingPose.getY(DistanceUnit.INCH), startingPose.getHeading(AngleUnit.DEGREES));
+
         while( opModeIsActive() && timesNotUp() ){
             beginLoop(label);
-            strafeAlongWall(inchesRear, 0);
+
+            Chassis.DriveCommand driveCommand = motionControls.holdPositionCommand(startingPose);
+            chassis.drive(driveCommand);
         }
     }
 

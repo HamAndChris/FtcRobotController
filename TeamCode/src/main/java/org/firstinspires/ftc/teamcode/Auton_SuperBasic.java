@@ -64,6 +64,8 @@ public class Auton_SuperBasic extends Auton_Basic {
         // Initialize the IMU and localization algorithm:
         localization = new Localization(hardwareMap, telemetry);
 
+        // Initialize motion controls calculations
+        motionControls = new MotionControls(localization, telemetry);
     }
 
     /** Return all the hardware devices to their "off" state. Available for override by auton modes that extend this one. */

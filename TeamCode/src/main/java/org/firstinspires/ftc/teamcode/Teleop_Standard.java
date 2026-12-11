@@ -37,6 +37,8 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareDevice;
 import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -73,6 +75,7 @@ public class Teleop_Standard extends OpMode {
     private AprilSensing    aprilSensing;
     private Localization    localization;
     private Chassis         chassis;
+    private MotionControls  motionControls;
 
     // Winch state machine variables:
     private enum CatapultState { IDLE, WINDING, DOWN, LAUNCHING }
@@ -97,6 +100,7 @@ public class Teleop_Standard extends OpMode {
     Dictionary<HardwareDevice, Double> cachedMotorPowers = new Hashtable<>();
     double LEDColor;
     private double lastLaunchCommand = 0;  // Timestamp used for waitingForLaunch()
+    private Pose2D lastPose = new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES, 0);
 
     public double teamLEDColor(){
         return (teamColor().contains("BLUE")) ? Calibration.LED_BLUE : Calibration.LED_RED;
@@ -133,9 +137,11 @@ public class Teleop_Standard extends OpMode {
         // Initialize the IMU and localization algorithm:
         localization = new Localization(hardwareMap, telemetry);
 
-        // Initialize the April tag camera, but disable it until needed to save CPU:
+        // Initialize the April tag camera:
         aprilSensing = new AprilSensing(teamColor(), hardwareMap, telemetry, localization);
-        aprilSensing.disableProcessing();
+
+        // Initialize motion controls calculations
+        motionControls = new MotionControls(localization, telemetry);
 
         // Set the control and expansion hub to "bulk read" mode to improve performance
         allHubs = hardwareMap.getAll(LynxModule.class);
@@ -278,7 +284,8 @@ public class Teleop_Standard extends OpMode {
             chassis.drive( aprilSensing.Forward, aprilSensing.Right, aprilSensing.Rotate );
         }
         else if( gamepad1.right_trigger > 0.5 ){
-            strafeAlongWall(right);
+            // Experimental: Right trigger plants the robot as a fixed position and resists disturbances
+            chassis.drive( motionControls.holdPositionCommand(lastPose) );
         }
         else {
             if (gamepad1.left_bumper) {
@@ -292,6 +299,9 @@ public class Teleop_Standard extends OpMode {
             }
             // Apply gamepad inputs commands:
             chassis.drive(forward, right, rotate);
+            
+            // Save position for planting mode:
+            lastPose = localization.getPose();
         }
 
         /* ************* Winch State Machine *********** */

@@ -14,6 +14,7 @@ public final class Calibration
     public static final boolean DISABLE_I2C_DISTANCE_SENSORS = true;
     public static final boolean SINGLE_GAMEPAD_MODE          = false;
     public static final boolean USE_FIELD_RELATIVE           = false;
+    public static final boolean PARKING_USE_LASERS           = false;
 
     //============================= Frequently Used Calibrations =================================//
     public static final double  TELEOP_POWER_LEVEL  = 1.0; // 1.0 = full speed
