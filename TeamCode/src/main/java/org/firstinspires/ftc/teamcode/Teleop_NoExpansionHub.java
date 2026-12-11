@@ -118,10 +118,10 @@ public class Teleop_NoExpansionHub extends OpMode
 
         // Apply field relative conversion:
         if( Calibration.USE_FIELD_RELATIVE ){
-            localization.convertFieldRelative(forward, right, rotate);
-            forward = localization.newForward;
-            right = localization.newRight;
-            rotate = localization.newRotate;
+            DriveCommand fieldRelativeCmd = localization.convertFieldRelative(forward, right, rotate);
+            forward = fieldRelativeCmd.forward;
+            right = fieldRelativeCmd.right;
+            rotate = fieldRelativeCmd.rotate;
         }
 
         // Apply gamepad inputs commands:

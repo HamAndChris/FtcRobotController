@@ -15,6 +15,7 @@ public final class Calibration
     public static final boolean SINGLE_GAMEPAD_MODE          = false;
     public static final boolean USE_FIELD_RELATIVE           = false;
     public static final boolean PARKING_USE_LASERS           = false;
+    public static final boolean APRIL_TAG_POWER_SAVING       = false; // Disable April tag processing when we're not using it to save CPU cycles
 
     //============================= Frequently Used Calibrations =================================//
     public static final double  TELEOP_POWER_LEVEL  = 1.0; // 1.0 = full speed

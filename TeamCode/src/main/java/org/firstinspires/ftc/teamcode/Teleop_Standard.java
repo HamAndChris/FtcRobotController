@@ -263,29 +263,30 @@ public class Teleop_Standard extends OpMode {
 
         // Apply field relative conversion:
         if( Calibration.USE_FIELD_RELATIVE ){
-            localization.convertFieldRelative(forward, right, rotate);
-            forward = localization.newForward;
-            right = localization.newRight;
-            rotate = localization.newRotate;
+            DriveCommand fieldRelativeCmd = localization.convertFieldRelative(forward, right, rotate);
+            forward = fieldRelativeCmd.forward;
+            right = fieldRelativeCmd.right;
+            rotate = fieldRelativeCmd.rotate;
         }
 
-        // Decide how chassis should be controlled:
+        // Decide how chassis should actually be controlled:
+        DriveCommand driveCommand;
         if( waitingForLaunch() ){
             // When winch is launching, DO NOT MOVE THE ROBOT!
-            chassis.drive(0, 0, 0);
+            driveCommand = DriveCommand.stopped();
         }
         else if (gamepad1.right_bumper) {
             // Right bumper is now April tag AUTO AIMBOT MODE.
             // If the Left bumper is also pressed, it enables SUPER AIMBOT which also strafes to directly in front.
             aprilSensing.enableProcessing();
-            aprilSensing.performSensing( forward, right, rotate, gamepad1.left_bumper );
-            LEDColor = colorForAprilAlignment();
+            driveCommand = aprilSensing.performSensing( forward, right, rotate, gamepad1.left_bumper );
 
-            chassis.drive( aprilSensing.Forward, aprilSensing.Right, aprilSensing.Rotate );
+            // Determine LED color based on results
+            LEDColor = colorForAprilAlignment();
         }
         else if( gamepad1.right_trigger > 0.5 ){
             // Experimental: Right trigger plants the robot as a fixed position and resists disturbances
-            chassis.drive( motionControls.holdPositionCommand(lastPose) );
+            driveCommand = motionControls.holdPositionCommand(lastPose);
         }
         else {
             if (gamepad1.left_bumper) {
@@ -295,14 +296,17 @@ public class Teleop_Standard extends OpMode {
                 LEDColor = colorForAprilAlignment();
             } else {
                 // Disable April processing to save CPU:
-                //aprilSensing.disableProcessing();
+                aprilSensing.disableProcessing();
             }
             // Apply gamepad inputs commands:
-            chassis.drive(forward, right, rotate);
-            
+            driveCommand = new DriveCommand(forward, right, rotate);
+
             // Save position for planting mode:
             lastPose = localization.getPose();
         }
+
+        // Apply the drive command determined above:
+        chassis.drive(driveCommand);
 
         /* ************* Winch State Machine *********** */
 

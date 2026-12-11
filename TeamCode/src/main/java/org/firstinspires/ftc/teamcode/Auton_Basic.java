@@ -41,7 +41,6 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -399,6 +398,11 @@ public class Auton_Basic extends LinearOpMode {
     }
 
     // Use the AprilSensing class to detect and choose alignment commands, then apply them along with the LED color:
+    void AlineToAprilTag(DriveCommand driveCmd) {
+        AlineToAprilTag(driveCmd.forward, driveCmd.right, driveCmd.rotate);
+    }
+
+    // Use the AprilSensing class to detect and choose alignment commands, then apply them along with the LED color:
     void AlineToAprilTag(double forward, double right, double rotate) {
         aprilSensing.performSensing(forward, right, rotate, Calibration.AUTON_SUPER_ALIGN);
         chassis.drive(  aprilSensing.Forward,
@@ -697,19 +701,20 @@ public class Auton_Basic extends LinearOpMode {
             // Turn speed and translation direction into forward/rotate:
             double xySpeed = distanceToGo3D > 0.01 ? (currentSpeed3D * xyDistanceToGo / distanceToGo3D) : 0;
             double headingToTranslateDeg = localization.directionTo(xInches, yInches);
-            localization.convertSpeedDirection(xySpeed, headingToTranslateDeg);
-            double forward = Localization.findForwardCommand(localization.newForward);
-            double right = Localization.findRightCommand(localization.newRight);
+            DriveCommand driveCmdInchDeg = localization.convertSpeedDirection(xySpeed, headingToTranslateDeg);
 
             // Convert Z axis back to rotation degrees/sec:
             double rotationInchPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
-            //rotationDegPerSec *= Math.signum(degreesToGo);
-            double rotate = Localization.findRotateCommandDeg(rotationInchPerSec / ratio_inchPerDeg);
+            driveCmdInchDeg.rotate = rotationInchPerSec / ratio_inchPerDeg;
 
-            chassis.drive(forward, right, rotate);
-            telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", forward, right, rotate);
+            // Convert from inches and degrees back to motor powers:
+            DriveCommand driveCommand = Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
+
+            chassis.drive(driveCommand);
+            telemetry.addData("Forward/Right/Rotate", driveCommand);
         }
-        chassis.drive(0,0,0);
+        // Stop drive motors
+        chassis.stop();
     }
 
     /** Slide smoothly in a straight line to the target position using odometry.
@@ -760,18 +765,19 @@ public class Auton_Basic extends LinearOpMode {
             // Turn speed and translation direction into forward/rotate:
             double xySpeed = distanceToGo3D > 0.01 ? (currentSpeed3D * xyDistanceToGo / distanceToGo3D) : 0;
             double headingToTranslateDeg = localization.directionTo(xInches, yInches);
-            localization.convertSpeedDirection(xySpeed, headingToTranslateDeg);
-            double forward = Localization.findForwardCommand(localization.newForward);
-            double right = Localization.findRightCommand(localization.newRight);
+            DriveCommand driveCmdInchDeg = localization.convertSpeedDirection(xySpeed, headingToTranslateDeg);
 
             // Convert Z axis back to rotation degrees/sec:
             double rotationInchPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
-            //rotationDegPerSec *= Math.signum(degreesToGo);
-            double rotate = Localization.findRotateCommandDeg(rotationInchPerSec / ratio_inchPerDeg);
-            telemetry.addData(" Starting Fwd/Right/Rot", "%.2f / %.2f / %.2f", forward, right, rotate);
+            driveCmdInchDeg.rotate = rotationInchPerSec / ratio_inchPerDeg;
+
+            // Convert from inches and degrees back to motor powers:
+            DriveCommand driveCommand = Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
+
+            telemetry.addData(" Starting Fwd/Right/Rot", driveCommand);
 
             // Now that the 'desired' speeds have been computed, perform April sensing and let it override them when it finds the tag
-            AlineToAprilTag(forward, right, rotate);
+            AlineToAprilTag(driveCommand);
             if( aprilSensing.OnTarget ){
                 // Successfully aligned to april tag. Fire away!
                 autoPause(Calibration.AUTON_ALIGN_SETTLING_PAUSE);
@@ -784,10 +790,10 @@ public class Auton_Basic extends LinearOpMode {
 
         }
         // Stop drive motors
-        chassis.drive(0,0,0);
+        chassis.stop();
 
         // Disable April tag processing to save CPU when we're not using it:
-        //aprilSensing.disableProcessing();
+        aprilSensing.disableProcessing();
 
         setLEDTeamColor(); // Reset LED to team color after april alignment
 
@@ -809,7 +815,7 @@ public class Auton_Basic extends LinearOpMode {
             double forward = absSpeed * Math.signum(forwardInches);
             chassis.drive(forward, 0, 0);
         }
-        chassis.drive(0,0,0);
+        chassis.stop();
     }
 
     /** Drive directly right (or left) at given speed for the desired distance, no rotate or forward command */
@@ -866,18 +872,19 @@ public class Auton_Basic extends LinearOpMode {
             double xySpeed = distanceToGo3D > 0.01 ? (currentSpeed3D * xyDistanceToGo / distanceToGo3D) : 0;
             double headingToTranslateDeg = localization.directionTo(xInches, yInches);
             localization.convertSpeedDirection(xySpeed, headingToTranslateDeg);
-            double forward = Localization.findForwardCommand(localization.newForward);
-            double right = Localization.findRightCommand(localization.newRight);
+            DriveCommand driveCmdInchDeg = localization.convertSpeedDirection(xySpeed, headingToTranslateDeg);
 
             // Convert Z axis back to rotation degrees/sec:
             double rotationInchPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
-            //rotationDegPerSec *= Math.signum(degreesToGo);
-            double rotate = Localization.findRotateCommandDeg(rotationInchPerSec / ratio_inchPerDeg);
+            driveCmdInchDeg.rotate = rotationInchPerSec / ratio_inchPerDeg;
 
-            chassis.drive(forward, right, rotate);
-            telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", forward, right, rotate);
+            // Convert from inches and degrees back to motor powers:
+            DriveCommand driveCommand = Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
+            telemetry.addData(" Fwd/Right/Rot", driveCommand);
+
+            chassis.drive(driveCommand);
         }
-        chassis.drive(0,0,0);
+        chassis.stop();
     }
 
     /** Auto sequence to drain a flower. Must be already lines up with robot center AUTON_DIST_FLOWER inches from the wall.
@@ -994,10 +1001,6 @@ public class Auton_Basic extends LinearOpMode {
         // Slide to the desired final spot
         autoSlideToAbout(parkingPose);
 
-        // Experimental: Disable winch now so that motor doesn't move between modes
-//        winchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-//        catapultState = CatapultState.IDLE;
-
         // Hold position with (or without) distance sensors
         if( Calibration.PARKING_USE_LASERS ) {
             autoHoldWallPositionX(Poses.PARKING_REAR_WALL_DIST);
@@ -1047,11 +1050,10 @@ public class Auton_Basic extends LinearOpMode {
             // Apply control loop to keep position constant:
             double pX = (originalX - localization.getX()) * Calibration.AUTON_POSITION_GAIN_P;
             double pY = (originalY - localization.getY()) * Calibration.AUTON_POSITION_GAIN_P;
-            localization.convertFieldRelative(pY, pX, rotate);
+            DriveCommand driveCmd = localization.convertFieldRelative(pY, pX, rotate);
 
-            chassis.drive(localization.newForward, localization.newRight, rotate);
-            telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f",
-                    localization.newForward, localization.newRight, rotate);
+            chassis.drive(driveCmd);
+            telemetry.addData("Forward/Right/Rotate", driveCmd);
         }
         chassis.drive(0,0,0);
     }
@@ -1148,10 +1150,10 @@ public class Auton_Basic extends LinearOpMode {
             }
         }
         // Stop motors:
-        chassis.drive(0, 0, 0);
+        chassis.stop();
 
         // Disable April tag processing to save CPU when we're not using it:
-        //aprilSensing.disableProcessing();
+        aprilSensing.disableProcessing();
 
         setLEDTeamColor(); // Reset LED to team color after april alignment
 
@@ -1191,7 +1193,7 @@ public class Auton_Basic extends LinearOpMode {
         while( opModeIsActive() && timesNotUp() ){
             beginLoop(label);
 
-            Chassis.DriveCommand driveCommand = motionControls.holdPositionCommand(startingPose);
+            DriveCommand driveCommand = motionControls.holdPositionCommand(startingPose);
             chassis.drive(driveCommand);
         }
     }

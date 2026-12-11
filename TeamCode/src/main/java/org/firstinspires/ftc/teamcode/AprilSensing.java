@@ -114,7 +114,7 @@ public class AprilSensing {
      * @param rotate        Gamepad command to pass-through if no detection is found
      * @param superAlign    If true, will strafe to right in front of the hive. False will just align angle/distance.
      */
-    public void performSensing(double forward, double right, double rotate, boolean superAlign) {
+    public DriveCommand performSensing(double forward, double right, double rotate, boolean superAlign) {
         List<AprilTagDetection> currentDetections = aprilTag.getDetections();
         //telemetry.addData("# AprilTags Detected", currentDetections.size());
         Detected = false;
@@ -128,9 +128,13 @@ public class AprilSensing {
             if (detection instanceof AprilTagClusterDetection) {
                 AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
                 String name = clusterDet.metadata.name;
+                // Determine age of reading:
+                long currentNanoTime = System.nanoTime();
+                long ageNanos = currentNanoTime - detection.frameAcquisitionNanoTime;
+                double ageMillis = ageNanos / 1_000_000.0;
 
                 // Find the hive that's the correct color, and tipped upwards (not upside down)
-                if( name.contains(TeamColor) && hiveIsTippedUp(clusterDet) ){
+                if( name.contains(TeamColor) && hiveIsTippedUp(clusterDet) && ageMillis < 250.0 ){
                     Detected = true;
                     telemetry.addData("\n==== Tag Cluster", "%s, (%d %%)", name, clusterDet.percentClusterFound);
                     //telemetry.addData("XYZ", "%6.1f %6.1f %6.1f  (inch)", detection.ftcPose.x, detection.ftcPose.y, detection.ftcPose.z);
@@ -168,7 +172,8 @@ public class AprilSensing {
 //        telemetry.addLine("\nkey:\nXYZ = X (Right), Y (Forward), Z (Up) dist.");
 //        telemetry.addLine("PRY = Pitch, Roll & Yaw (XYZ Rotation)");
 //        telemetry.addLine("RBE = Range, Bearing & Elevation");
-    }   // end method telemetryAprilTag()
+        return new DriveCommand(Forward, Right, Rotate);
+    }
 
     /** Helper function to limit the maximum magnitude of an input. Annoying that there's no built-in. */
     private static double clip(double input, double maxMagnitude){
@@ -182,11 +187,13 @@ public class AprilSensing {
 
     /** Disable the processing of April tags. Do this to save CPU, but remember to re-enable before aligning. */
     void disableProcessing(){
-        visionPortal.setProcessorEnabled(aprilTag, false);
+        if( Calibration.APRIL_TAG_POWER_SAVING ) {
+            visionPortal.setProcessorEnabled(aprilTag, false);
+        }
     }
 
     /** Apply alignment control loops to the detected tag cluster */
-    void applyAlignmentControlLoop(AprilTagClusterDetection clusterDet, double right, boolean superAlign)
+    DriveCommand applyAlignmentControlLoop(AprilTagClusterDetection clusterDet, double right, boolean superAlign)
     {
         // Rotation control loop:
         Rotate = (Calibration.APRIL_TARGET_BEARING - clusterDet.ftcPose.bearing)
@@ -237,6 +244,8 @@ public class AprilSensing {
             telemetry.addData("Rad/Tang/ExtraRot", "%3.2f / %3.2f / %3.2f", radial, tangential, extraRotate);
             telemetry.addData("Forward/Right/Rotate", "%3.2f / %3.2f / %3.2f", Forward, Right, Rotate);
         }
+
+        return new DriveCommand(Forward, Right, Rotate);
     }
 
     /** Determine whether it is safe to use this April tag cluster to update field position */

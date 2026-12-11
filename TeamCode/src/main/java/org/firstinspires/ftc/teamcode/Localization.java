@@ -18,8 +18,6 @@ public class Localization {
     DcMotorEx frontLeft, frontRight, backLeft, backRight;
     IMU imu;
 
-    // Used for outputs:
-    double newForward, newRight, newRotate;
     private double x, y, heading, headingOffset, rawYaw;
     private double omegaRadPerSec, robotVxInPerSec, robotVyInPerSec;
 
@@ -99,25 +97,27 @@ public class Localization {
     }
 
     /** Take a desired field-relative X/Y command and convert to actual robot drive commands. */
-    public void convertFieldRelative(double fwd_y, double right_x, double rotate)
+    public DriveCommand convertFieldRelative(double fwd_y, double right_x, double rotate)
     {
         // First, convert direction being asked to drive to polar coordinates
         double theta = Math.atan2(fwd_y, right_x);
         double r = Math.hypot(right_x, fwd_y);
 
-        convertSpeedDirection(r, theta);
-        newRotate = rotate;
+        DriveCommand driveCmd = convertSpeedDirection(r, theta);
+        driveCmd.rotate = rotate;
+        return driveCmd;
     }
 
     // Take a desired speed and translation direction and convert to robot forward/right commands (ignores rotation)
-    public void convertSpeedDirection(double speed, double directionRads)
+    public DriveCommand convertSpeedDirection(double speed, double directionRads)
     {
         // Rotate angle by the angle the robot is pointing
         double theta = AngleUnit.normalizeRadians(directionRads - heading);
 
         // Third, convert back to Cartesian
-        newForward = speed * Math.cos(theta);
-        newRight = -speed * Math.sin(theta); // Right is flipped because Y is meant to be left from X
+        double forward = speed * Math.cos(theta);
+        double right = -speed * Math.sin(theta); // Right is flipped because Y is meant to be left from X
+        return new DriveCommand(forward, right, 0);
     }
 
 
@@ -342,6 +342,14 @@ public class Localization {
     /** Get the rotation command for a desired angular rate in CCW radians/s */
     public static double findRotateCommandDeg(double degreesPerSec){
         return findRotateCommand(Math.toRadians(degreesPerSec));
+    }
+
+    /** Convert from inches/sec and degrees/sec to motor power commands. */
+    public static DriveCommand convertFromInchesAndDegrees(DriveCommand unitsCmd){
+        double forward = findForwardCommand(unitsCmd.forward);
+        double right = findRightCommand(unitsCmd.right);
+        double rotate = findRotateCommand(unitsCmd.rotate);
+        return new DriveCommand(forward, right, rotate);
     }
 
     /** Estimate the rotational speed that would result from a given "rotate" command.

@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 /** Class to contain all the motion control calculations that might be shared between auton and telemetry modes */
@@ -16,7 +15,7 @@ public class MotionControls {
     }
 
     /** Generate a drive command to maintain the desired odometry position. */
-    public Chassis.DriveCommand holdPositionCommand(Pose2D startingPose)
+    public DriveCommand holdPositionCommand(Pose2D startingPose)
     {
         // Calculate distance and heading to starting position:
         double xyErrorDistance = localization.distanceTo(startingPose);
@@ -28,16 +27,13 @@ public class MotionControls {
         xyEffort = applyLimit(xyEffort, Calibration.LASER_DIST_MAXPOWER); // Limit to max command
 
         // Convert XY translation effort to forward/right commands:
-        localization.convertSpeedDirection(xyEffort, xyErrorHeading);
-        double forward = localization.newForward;
-        double right = localization.newRight;
+        DriveCommand driveCmd = localization.convertSpeedDirection(xyEffort, xyErrorHeading);
 
-        // Apply rotation control loop:
-        double rotate = headingError * -Calibration.LASER_ANGLE_GAIN_P;
-        rotate = applyLimit(rotate, Calibration.LASER_ANGLE_MAXPOWER); // Limit to max command
+        // Apply rotation control loop, and limit to max power:
+        driveCmd.rotate = applyLimit(headingError * -Calibration.LASER_ANGLE_GAIN_P, Calibration.LASER_ANGLE_MAXPOWER);
 
-        telemetry.addData("holdPositionCommand", "%.2f / %.2f / %.2f", forward, right, rotate);
-        return new Chassis.DriveCommand(forward, right, rotate);
+        telemetry.addData("holdPositionCommand", driveCmd);
+        return driveCmd;
     }
 
     /** Apply a symmetrical magnitude-only limit */

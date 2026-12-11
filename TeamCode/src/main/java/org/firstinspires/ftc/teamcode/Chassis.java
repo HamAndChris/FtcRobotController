@@ -54,6 +54,11 @@ public class Chassis
         frontRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
+    /** Helper function to stop driving */
+    void stop() {
+        drive(0, 0, 0);
+    }
+
     /** Apply the desired translational and rotational commands to the drive motors. */
     void drive(DriveCommand cmd) {
         drive(cmd.forward, cmd.right, cmd.rotate);
@@ -104,13 +109,4 @@ public class Chassis
         }
     }
 
-    /** Helper class for passing drive commands around as a single object */
-    public static class DriveCommand {
-        public double forward, right, rotate;
-        public DriveCommand(double forward, double right, double rotate){
-            this.forward = forward;
-            this.right = right;
-            this.rotate = rotate;
-        }
-    }
 }

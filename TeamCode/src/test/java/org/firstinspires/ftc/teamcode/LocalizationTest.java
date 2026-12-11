@@ -186,7 +186,7 @@ public class LocalizationTest {
             double directionDeg = tc[1];
 
             localization.setHeadingDeg(headingDeg);
-            localization.convertSpeedDirection(tc[2], Math.toRadians(directionDeg));
+            DriveCommand driveCmd = localization.convertSpeedDirection(tc[2], Math.toRadians(directionDeg));
 
             String message = String.format(
                     "Heading=%.0f°, Direction=%.0f°, Speed=%.2f",
@@ -194,9 +194,9 @@ public class LocalizationTest {
             );
 
             assertAll(message,
-                    () -> assertEquals(tc[3], localization.newForward,
+                    () -> assertEquals(tc[3], driveCmd.forward,
                             TOLERANCE, "Forward speed"),
-                    () -> assertEquals(tc[4], localization.newRight,
+                    () -> assertEquals(tc[4], driveCmd.right,
                             TOLERANCE, "Right speed")
             );
         }
@@ -207,11 +207,11 @@ public class LocalizationTest {
         localization.setHeadingDeg(0); // Facing right wall
 
         // Stick forward should strafe left
-        localization.convertFieldRelative(1.0, 0, 0);
+        DriveCommand driveCmd = localization.convertFieldRelative(1.0, 0, 0);
         assertAll("Stick forward, robot right, strafe left",
-                () -> assertEquals(0, localization.newForward,
+                () -> assertEquals(0, driveCmd.forward,
                         TOLERANCE, "Forward speed"),
-                () -> assertEquals(-1, localization.newRight,
+                () -> assertEquals(-1, driveCmd.right,
                         TOLERANCE, "Right speed")
         );
 
