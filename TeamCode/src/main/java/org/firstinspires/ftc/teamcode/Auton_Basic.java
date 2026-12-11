@@ -204,12 +204,17 @@ public class Auton_Basic extends LinearOpMode {
         // Set starting pose 12 inches to the left of desired parking spot
         localization.setPose(Poses.PARKING_LEFTSIDE_X - SLIDE_RIGHT_DIST, 9, 90);
 
-        // Step 1 move forward 6 inches
+        // Step 1 move forward 6 inches, then right 12 inches
         autoDriveForward(Poses.PARKING_REAR_WALL_DIST, 0.2);
+        autoDriveSideways(SLIDE_RIGHT_DIST, 0.2);
         
-        // Step 2 slide right 12 inches, then hold there so we don't get pushed out of the box
-        // But stop at 30 seconds to avoid penalties
-        autoHoldWallPositionX(Poses.PARKING_REAR_WALL_DIST, Poses.PARKING_LEFTSIDE_X);
+        // Step 2 hold there so we don't get pushed out of the box, but stop at 30 seconds to avoid penalties
+        if( Calibration.PARKING_USE_LASERS ) {
+            autoHoldWallPositionX(Poses.PARKING_REAR_WALL_DIST);
+        }
+        else {
+            autoHoldPositionNoLasers();
+        }
 
         // Done! Now runOpMode() will take over and disable drives and LED
     }
@@ -880,7 +885,7 @@ public class Auton_Basic extends LinearOpMode {
 
             // Convert from inches and degrees back to motor powers:
             DriveCommand driveCommand = Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
-            telemetry.addData(" Fwd/Right/Rot", driveCommand);
+            telemetry.addData("Fwd/Right/Rot", driveCommand);
 
             chassis.drive(driveCommand);
         }
