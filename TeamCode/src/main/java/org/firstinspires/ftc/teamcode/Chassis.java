@@ -93,6 +93,8 @@ public class Chassis
         setPowerCached(frontRightDrive, maxSpeed * (frontRightPower / maxPower));
         setPowerCached(backLeftDrive, maxSpeed * (backLeftPower / maxPower));
         setPowerCached(backRightDrive, maxSpeed * (backRightPower / maxPower));
+
+        telemetry.addData("Drive", "Fwd %.2f, Right %.2f, Rot %.2f", forward, right, rotate);
     }
 
     /** Helper function to speed up loop time */

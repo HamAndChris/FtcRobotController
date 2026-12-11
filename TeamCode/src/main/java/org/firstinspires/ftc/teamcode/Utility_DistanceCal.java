@@ -139,7 +139,6 @@ public class Utility_DistanceCal extends Auton_Basic {
                 telemetry.addData("True    ROTATE_MULTIPLIER", "%.4f", correct_multiplier);
             }
             chassis.drive(currentForward, currentRight, rotate);
-            telemetry.addData("Forward/Right/Rotate", "%.2f / %.2f / %.2f", currentForward, currentRight, rotate);
         }
 
 

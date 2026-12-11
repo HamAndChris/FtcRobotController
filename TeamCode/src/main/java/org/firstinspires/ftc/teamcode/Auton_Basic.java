@@ -716,7 +716,6 @@ public class Auton_Basic extends LinearOpMode {
             DriveCommand driveCommand = Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
 
             chassis.drive(driveCommand);
-            telemetry.addData("Forward/Right/Rotate", driveCommand);
         }
         // Stop drive motors
         chassis.stop();
@@ -885,7 +884,6 @@ public class Auton_Basic extends LinearOpMode {
 
             // Convert from inches and degrees back to motor powers:
             DriveCommand driveCommand = Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
-            telemetry.addData("Fwd/Right/Rot", driveCommand);
 
             chassis.drive(driveCommand);
         }
@@ -1058,7 +1056,6 @@ public class Auton_Basic extends LinearOpMode {
             DriveCommand driveCmd = localization.convertFieldRelative(pY, pX, rotate);
 
             chassis.drive(driveCmd);
-            telemetry.addData("Forward/Right/Rotate", driveCmd);
         }
         chassis.drive(0,0,0);
     }
@@ -1107,7 +1104,6 @@ public class Auton_Basic extends LinearOpMode {
 
             // Just ignore position drift:
             chassis.drive(0, 0, rotate);
-            telemetry.addData("Rotate", "%.2f", rotate);
         }
         chassis.drive(0,0,0);
     }
