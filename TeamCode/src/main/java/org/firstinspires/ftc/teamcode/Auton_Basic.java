@@ -135,9 +135,6 @@ public class Auton_Basic extends LinearOpMode {
             redTeam = prevRedTeam;
         }
 
-        // Set the flower bar up when initializing auton
-        flowerBarUp();
-
         while( opModeInInit() ){
             beginLoop("Waiting for Start");
             //telemetry.addData("Description", modeDescription());
@@ -234,6 +231,9 @@ public class Auton_Basic extends LinearOpMode {
         intakeMotor1.setDirection(DcMotor.Direction.REVERSE);
         intakeMotor2.setDirection(DcMotor.Direction.REVERSE);
 
+        // Set the flower bar up when initializing auton
+        flowerBarUp();
+
         // Make motors brake when stopping
         winchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
@@ -302,7 +302,9 @@ public class Auton_Basic extends LinearOpMode {
 
     // Helper function to set LED color
     void setLED(double color){
-        setPositionCached(ledIndicator, color);
+        if( ledIndicator != null ) {
+            setPositionCached(ledIndicator, color);
+        }
     }
     void setLEDTeamColor(){
         setLED( (teamColor().contains("BLUE")) ? Calibration.LED_BLUE : Calibration.LED_RED );

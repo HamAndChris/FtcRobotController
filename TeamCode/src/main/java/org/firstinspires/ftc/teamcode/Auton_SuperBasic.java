@@ -64,6 +64,8 @@ public class Auton_SuperBasic extends Auton_Basic {
         // Initialize the IMU and localization algorithm:
         localization = new Localization(hardwareMap, telemetry);
 
+        // Just initialize this so we don't get null references
+        aprilSensing = new AprilSensing(teamColor(), hardwareMap, telemetry, localization);
         // Initialize motion controls calculations
         motionControls = new MotionControls(localization, telemetry);
     }
@@ -72,5 +74,10 @@ public class Auton_SuperBasic extends Auton_Basic {
     @Override
     public void shutdownDevices() {
         chassis.drive(0, 0, 0);
+    }
+
+    /** Delete this too. */
+    @Override
+    void doWinchStatemachine(boolean fireCatapult, boolean goToIdle) {
     }
 }
