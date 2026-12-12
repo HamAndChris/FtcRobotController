@@ -216,6 +216,7 @@ public class Teleop_Standard extends OpMode {
             blackboard.put(KEY_REDTEAM, false); // Save in case we forget to set it next time
         }
         telemetry.update();
+        telemetry.setMsTransmissionInterval(100);
     }
 
     @Override

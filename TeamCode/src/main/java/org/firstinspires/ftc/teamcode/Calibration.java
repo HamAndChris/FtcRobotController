@@ -22,13 +22,13 @@ public final class Calibration
     public static final int     FLOWER_DRAIN_CYCLES = 1; // Number of times to move forward and back while draining flowers
 
     //========================= Camera Exposure / Gain Calibrations ==============================//
-    public static final boolean CAMERA_AUTO_EXPOSURE = false; // For manual exposure, use AprilTagOptimizeExposure OpMode to tune values below
-    public static final int     CAMERA_EXPOSURE_MS   = 5;     // Recommended range: 4 to 8 ms
+    public static final boolean CAMERA_AUTO_EXPOSURE = true; // For manual exposure, use AprilTagOptimizeExposure OpMode to tune values below
+    public static final int     CAMERA_EXPOSURE_MS   = 4;     // Recommended range: 4 to 8 ms
     public static final int     CAMERA_GAIN          = 35;    // Recommended range: 20 to 50
 
     //============================ April Tag Aimbot Calibrations =================================//
     public static final double APRIL_TARGET_DISTANCE = 36.0;   // Adjust this to make the robot aim closer/farther from the hive
-    public static final double APRIL_TARGET_BEARING  = 0.0;    // Adjust this to make robot aim to the left/right (higher = more left)
+    public static final double APRIL_TARGET_BEARING  = 2.0;    // Adjust this to make robot aim to the left/right (higher = more left)
     public static final double APRIL_TARGET_YAW      = 0.0;    // Adjust this to offset robot position relative to hive (higher = more left)
     public static final double APRIL_DIST_GAIN_P     = 0.06;   // MotorSpeed/Inch: Forward control loop
     public static final double APRIL_YAW_GAIN_P      = 0.02;   // MotorSpeed/Deg: Strafing control loop
@@ -141,8 +141,8 @@ public final class Calibration
     public static final double LED_READY_TO_FIRE = LED_GREEN;
 
     // Flower Bar positions:
-    public static final double FLOWER_BAR_UP = 0.6;
-    public static final double FLOWER_BAR_DOWN = 0.99;
+    public static final double FLOWER_BAR_UP = 0.35;
+    public static final double FLOWER_BAR_DOWN = 0.85;
 
 
     // Calculate the COUNTS_PER_INCH for your specific drive train.

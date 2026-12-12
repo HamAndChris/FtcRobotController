@@ -348,7 +348,7 @@ public class Localization {
     public static DriveCommand convertFromInchesAndDegrees(DriveCommand unitsCmd){
         double forward = findForwardCommand(unitsCmd.forward);
         double right = findRightCommand(unitsCmd.right);
-        double rotate = findRotateCommand(unitsCmd.rotate);
+        double rotate = findRotateCommandDeg(unitsCmd.rotate);
         return new DriveCommand(forward, right, rotate);
     }
 
