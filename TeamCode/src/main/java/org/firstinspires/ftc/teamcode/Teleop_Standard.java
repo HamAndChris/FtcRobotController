@@ -292,7 +292,7 @@ public class Teleop_Standard extends OpMode {
             if (gamepad1.left_bumper) {
                 // Left bumper is now April tag DISPLAY ONLY mode.
                 aprilSensing.enableProcessing();
-                aprilSensing.performSensing(forward, right, rotate);
+                aprilSensing.performSensing(forward, right, rotate, false);
                 LEDColor = colorForAprilAlignment();
             } else {
                 // Disable April processing to save CPU:

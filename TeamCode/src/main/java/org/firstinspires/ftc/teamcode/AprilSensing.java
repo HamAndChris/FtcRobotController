@@ -3,7 +3,10 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
+import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.GainControl;
 import org.firstinspires.ftc.robotcore.external.navigation.*;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
@@ -24,9 +27,10 @@ public class AprilSensing {
 
     public static final boolean ALLOW_STRAFING_IN_ALIGNMENT = true;
 
-    public AprilSensing(String teamColor, HardwareMap hardwareMap, Telemetry telem, Localization localization){
+
+    public AprilSensing(String teamColor, HardwareMap hardwareMap, Telemetry telemetry, Localization localization){
         TeamColor = teamColor;
-        telemetry = telem;
+        this.telemetry = telemetry;
         this.localization = localization;
 
         // Set camera orientation so we can use robotPose for localization.
@@ -89,22 +93,22 @@ public class AprilSensing {
                     .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
                     .addProcessor(aprilTag);
             visionPortal = builder.build();
+
+            // If we want manual exposure/gain, set it now:
+            if( !Calibration.CAMERA_AUTO_EXPOSURE ){
+                setManualExposure(Calibration.CAMERA_EXPOSURE_MS, Calibration.CAMERA_GAIN);
+            }
         }
     }
 
-    // Switch teams:
+    /** Switch teams */
     public void setTeamColor(String teamColor){
         TeamColor = teamColor;
     }
 
-    /** Read the April tags visible in the camera, and if there is a tipped-up hive in the correct color,
-     *  calculate the proper Forward/Right/Rotate commands needed to align to it.
-     * @param forward       Gamepad command to pass-through if no detection is found
-     * @param right         Gamepad command to pass-through if no detection is found (or to strafe while aligned)
-     * @param rotate        Gamepad command to pass-through if no detection is found
-     */
-    public void performSensing(double forward, double right, double rotate){
-        performSensing(forward, right, rotate, false);
+    /** Directly access the AprilTag processor's readings, for calibration or whatever */
+    public List<AprilTagDetection> getDetectionsRaw(){
+        return aprilTag.getDetections();
     }
 
     /** Read the April tags visible in the camera, and if there is a tipped-up hive in the correct color,
@@ -116,7 +120,6 @@ public class AprilSensing {
      */
     public DriveCommand performSensing(double forward, double right, double rotate, boolean superAlign) {
         List<AprilTagDetection> currentDetections = aprilTag.getDetections();
-        //telemetry.addData("# AprilTags Detected", currentDetections.size());
         Detected = false;
         OnTarget = false;
         Rotate = rotate;
@@ -142,7 +145,7 @@ public class AprilSensing {
                     telemetry.addData("RBE","%6.1f %6.1f %6.1f  (inch, deg, deg)", detection.ftcPose.range, detection.ftcPose.bearing, detection.ftcPose.elevation);
                     Position pos = detection.robotPose.getPosition();
                     YawPitchRollAngles orx = detection.robotPose.getOrientation();
-                    telemetry.addData("Robot","XYZ %6.1f %6.1f %6.1f RPY %6.1f %6.1f %6.1f",
+                    telemetry.addData("Robot","XYZ %.1f %.1f %.1f, RPY %.1f %.1f %.1f",
                             pos.x, pos.y, pos.z, orx.getRoll(), orx.getPitch(), orx.getYaw() + 90); // Reported reference frame is rotated 90 for some reason
                     // Debugging: also print hive field position
                     //telemetry.addData("Hive Pos","XYZ %s", clusterDet.metadata.fieldPosition);
@@ -155,8 +158,12 @@ public class AprilSensing {
                     // Update the robot's position estimate if we're not moving too much:
                     if( robotPoseValid(clusterDet) && Math.abs(Rotate) < 0.15 && Math.abs(Forward) < 0.15 && Math.abs(Right) < 0.15 ) {
                         // Note: Reported reference frame is rotated 90 for some reason
-                        localization.setPoseFiltered(pos.x, pos.y, orx.getYaw() + 90, Calibration.APRIL_POSE_CONFIDENCE); // Use some light filtering
-                        telemetry.addLine("Location Updated!");
+                        if( localization != null ) {
+                            localization.setPoseFiltered(pos.x, pos.y, orx.getYaw() + 90, Calibration.APRIL_POSE_CONFIDENCE); // Use some light filtering
+                            telemetry.addLine("Location Updated!");
+                        } else {
+                            telemetry.addLine("Location would have been updated!");
+                        }
                     }
 
                     // Apply threshold to determine if we are on target enough to fire:
@@ -323,7 +330,109 @@ public class AprilSensing {
     /** Determine whether the detected hive is in the "up" position */
     boolean hiveIsTippedUp(AprilTagDetection det){
         return Math.abs(det.ftcPose.roll) < 90  // Not reading hive from wrong side
-//                && det.ftcPose.pitch < 20;      // Tipped sufficiently upward // TODO: Find a better way to calculate this
             && detectionHeight(det) >= Calibration.APRIL_HIVE_MIN_HEIGHT;
+    }
+
+    /** Wait for the camera to reach STREAMING state. Return true if it does. */
+    boolean waitForCameraStreaming(int timeout_ms){
+        if (visionPortal.getCameraState() != VisionPortal.CameraState.STREAMING) {
+            telemetry.addData("waitForCameraStreaming", "Waiting (timeout in %d ms)", timeout_ms);
+            telemetry.update();
+            while (timeout_ms > 0 && (visionPortal.getCameraState() != VisionPortal.CameraState.STREAMING)) {
+                sleep(20);
+                timeout_ms -= 20;
+            }
+            telemetry.addData("waitForCameraStreaming", "Ready");
+            telemetry.update();
+        }
+        return true;
+    }
+
+    /** Manually set the camera gain and exposure.
+     Can only be called AFTER calling initAprilTag();
+     Returns true if controls are set.
+     */
+    public boolean setManualExposure(int exposureMS, int gain)
+    {
+        // Ensure Vision Portal has been setup.
+        if (visionPortal == null) {
+            return false;
+        }
+
+        // Wait for the camera to be open
+        if( ! waitForCameraStreaming(2000) ){
+            return false;
+        }
+
+        // Set exposure.  Make sure we are in Manual Mode for these values to take effect.
+        ExposureControl exposureControl = visionPortal.getCameraControl(ExposureControl.class);
+        if (exposureControl.getMode() != ExposureControl.Mode.Manual) {
+            exposureControl.setMode(ExposureControl.Mode.Manual);
+            sleep(50);
+        }
+        exposureControl.setExposure((long)exposureMS, TimeUnit.MILLISECONDS);
+        sleep(20);
+
+        // Set Gain.
+        GainControl gainControl = visionPortal.getCameraControl(GainControl.class);
+        gainControl.setGain(gain);
+        sleep(20);
+        return (true);
+    }
+
+    /** Helper class to return multiple values from readCameraSettings() */
+    public static class GainExposureLimits{
+        public final int minGain;
+        public final int maxGain;
+        public final int minExposure;
+        public final int maxExposure;
+        public GainExposureLimits(int minGain, int maxGain, int minExposure, int maxExposure) {
+            this.minGain = minGain;
+            this.maxGain = maxGain;
+            this.minExposure = minExposure;
+            this.maxExposure = maxExposure;
+        }
+    }
+
+    /** Read this camera's minimum and maximum Exposure and Gain settings.
+        Can only be called AFTER calling initAprilTag();
+     */
+    public GainExposureLimits getCameraSettings() {
+        // Ensure Vision Portal has been setup.
+        if (visionPortal == null) {
+            return null;
+        }
+
+        // Wait for the camera to be open
+        if( ! waitForCameraStreaming(2000) ){
+            return null;
+        }
+
+        // Get camera control values
+        ExposureControl exposureControl = visionPortal.getCameraControl(ExposureControl.class);
+        int minExposure = (int)exposureControl.getMinExposure(TimeUnit.MILLISECONDS) + 1;
+        int maxExposure = (int)exposureControl.getMaxExposure(TimeUnit.MILLISECONDS);
+
+        GainControl gainControl = visionPortal.getCameraControl(GainControl.class);
+        int minGain = gainControl.getMinGain();
+        int maxGain = gainControl.getMaxGain();
+
+        return new GainExposureLimits(minGain, maxGain, minExposure, maxExposure);
+    }
+
+    /**
+     * Sleeps for the given amount of milliseconds, or until the thread is interrupted (which usually
+     * indicates that the OpMode has been stopped).
+     * <p>This is simple shorthand for {@link Thread#sleep(long) sleep()}, but it does not throw {@link InterruptedException}.</p>
+     *
+     * @param milliseconds amount of time to sleep, in milliseconds
+     * @see Thread#sleep(long)
+     */
+    private void sleep(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

@@ -21,6 +21,11 @@ public final class Calibration
     public static final double  TELEOP_POWER_LEVEL  = 1.0; // 1.0 = full speed
     public static final int     FLOWER_DRAIN_CYCLES = 1; // Number of times to move forward and back while draining flowers
 
+    //========================= Camera Exposure / Gain Calibrations ==============================//
+    public static final boolean CAMERA_AUTO_EXPOSURE = false; // For manual exposure, use AprilTagOptimizeExposure OpMode to tune values below
+    public static final int     CAMERA_EXPOSURE_MS   = 5;     // Recommended range: 4 to 8 ms
+    public static final int     CAMERA_GAIN          = 35;    // Recommended range: 20 to 50
+
     //============================ April Tag Aimbot Calibrations =================================//
     public static final double APRIL_TARGET_DISTANCE = 36.0;   // Adjust this to make the robot aim closer/farther from the hive
     public static final double APRIL_TARGET_BEARING  = 0.0;    // Adjust this to make robot aim to the left/right (higher = more left)

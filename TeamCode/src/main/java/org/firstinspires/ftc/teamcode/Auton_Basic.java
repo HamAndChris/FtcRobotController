@@ -1219,7 +1219,7 @@ public class Auton_Basic extends LinearOpMode {
 
     /** Helper function to check the April sensor and return true if the hive is tipped up */
     public boolean checkIfHiveIsTippedUp(){
-        aprilSensing.performSensing(0,0,0);
+        aprilSensing.performSensing(0,0,0, false);
         return aprilSensing.Detected;
     }
 
