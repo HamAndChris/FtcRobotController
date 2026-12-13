@@ -25,10 +25,20 @@ public class Poses {
             120, 59,
             AngleUnit.DEGREES, 180);
 
-    /** Left ideal firing position */
+    /** Right hive checking position */
     public static final Pose2D RIGHT_HIVE_CHECK = new Pose2D(DistanceUnit.INCH,
             120, 30,
             AngleUnit.DEGREES, 135);
+
+    /** Safe position to travel between left and right side of the field going underneat the hives */
+    public static final Pose2D LEFT_UNDER_HIVE = new Pose2D(DistanceUnit.INCH,
+            36, 62,
+            AngleUnit.DEGREES, 90);
+
+    /** Safe position to travel between left and right side of the field going underneat the hives */
+    public static final Pose2D RIGHT_UNDER_HIVE = new Pose2D(DistanceUnit.INCH,
+            12*9, 62,
+            AngleUnit.DEGREES, 90);
 
     /** Intermediate step for traveling from right side to left side */
     public static final Pose2D LEFT_HIVE_CHECK = new Pose2D(DistanceUnit.INCH,

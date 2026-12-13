@@ -74,6 +74,11 @@ public class Auton_Basic extends LinearOpMode {
     Chassis           chassis;
     MotionControls    motionControls;
 
+    // Calibrations that can be changed by other auton modes:
+    private double slideSpeed = Calibration.AUTON_SLIDE_SPEED;
+
+    private double rotateSpeed = Calibration.AUTON_ROTATE_SPEED;
+
     // Winch state machine variables:
     enum CatapultState { IDLE, WINDING, DOWN, LAUNCHING }
     int           winchLaunchStart;
@@ -671,8 +676,8 @@ public class Auton_Basic extends LinearOpMode {
     {
         double currentSpeed3D = 0;
         double lastTime = runtime.seconds();
-        double speed_inchPerSec   = Calibration.AUTON_SLIDE_SPEED * Calibration.MAX_SPEED_INCHES_PER_S;
-        double rotSpeed_degPerSec = Localization.calculateRotationDegPerSec(Calibration.AUTON_ROTATE_SPEED);
+        double speed_inchPerSec   = slideSpeed * Calibration.MAX_SPEED_INCHES_PER_S;
+        double rotSpeed_degPerSec = Localization.calculateRotationDegPerSec(rotateSpeed);
         double ratio_inchPerDeg   = speed_inchPerSec / rotSpeed_degPerSec;
         double accel_InchPerSec2  = Calibration.AUTON_COMBINED_ACCEL * Calibration.MAX_SPEED_INCHES_PER_S;
         double decel_InchPerSec2  = Calibration.AUTON_COMBINED_DECEL * Calibration.MAX_SPEED_INCHES_PER_S;
@@ -741,8 +746,8 @@ public class Auton_Basic extends LinearOpMode {
         double headingDeg = pose.getHeading(AngleUnit.DEGREES);
         double currentSpeed3D = 0;
         double lastTime = runtime.seconds();
-        double speed_inchPerSec   = Calibration.AUTON_SLIDE_SPEED * Calibration.MAX_SPEED_INCHES_PER_S;
-        double rotSpeed_degPerSec = Localization.calculateRotationDegPerSec(Calibration.AUTON_ROTATE_SPEED);
+        double speed_inchPerSec   = slideSpeed * Calibration.MAX_SPEED_INCHES_PER_S;
+        double rotSpeed_degPerSec = Localization.calculateRotationDegPerSec(rotateSpeed);
         double ratio_inchPerDeg   = speed_inchPerSec / rotSpeed_degPerSec;
         double accel_InchPerSec2  = Calibration.AUTON_COMBINED_ACCEL * Calibration.MAX_SPEED_INCHES_PER_S;
         double decel_InchPerSec2  = Calibration.AUTON_COMBINED_DECEL * Calibration.MAX_SPEED_INCHES_PER_S;
@@ -845,6 +850,26 @@ public class Auton_Basic extends LinearOpMode {
         chassis.drive(0,0,0);
     }
 
+    /** Change the translational speed for autoSlideToPosition moves (from the default value in Calibrations) */
+    public void setSlideSpeed(double slideSpeed){
+        this.slideSpeed = slideSpeed;
+    }
+
+    /** Set the translational speed for autoSlideToPosition moves back to the default value in Calibrations */
+    public void resetSlideSpeed(){
+        this.slideSpeed = Calibration.AUTON_SLIDE_SPEED;
+    }
+
+    /** Change the rotational speed for autoSlideToPosition moves (from the default value in Calibrations) */
+    public void setRotateSpeed(double rotateSpeed) {
+        this.rotateSpeed = rotateSpeed;
+    }
+
+    /** Set the rotational speed for autoSlideToPosition moves back to the default value in Calibrations */
+    public void resetRotateSpeed() {
+        this.rotateSpeed = Calibration.AUTON_ROTATE_SPEED;
+    }
+
     /** Auto loop to smoothly drive to a desired X/Y position in a straight line using odometry.
      - Assumes zero speed at beginning and end of operation.
      - Performs a 3-dimensional straight line movement so rotation and position should arrive at the same time. */
@@ -854,8 +879,8 @@ public class Auton_Basic extends LinearOpMode {
         double lastTime = runtime.seconds();
         double xyDistanceToGo = localization.distanceTo(xInches, yInches);
         double degreesToGo = localization.diffFromHeadingDeg(headingDeg);
-        double speed_inchPerSec   = Calibration.AUTON_SLIDE_SPEED * Calibration.MAX_SPEED_INCHES_PER_S;
-        double rotSpeed_degPerSec = Localization.calculateRotationDegPerSec(Calibration.AUTON_ROTATE_SPEED);
+        double speed_inchPerSec   = slideSpeed * Calibration.MAX_SPEED_INCHES_PER_S;
+        double rotSpeed_degPerSec = Localization.calculateRotationDegPerSec(rotateSpeed);
         double ratio_inchPerDeg = speed_inchPerSec / rotSpeed_degPerSec;
         double accel_InchPerSec2  = Calibration.AUTON_COMBINED_ACCEL * Calibration.MAX_SPEED_INCHES_PER_S;
         double decel_InchPerSec2  = Calibration.AUTON_COMBINED_DECEL * Calibration.MAX_SPEED_INCHES_PER_S;
