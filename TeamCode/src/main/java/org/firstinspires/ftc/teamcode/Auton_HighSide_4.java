@@ -62,7 +62,12 @@ public class Auton_HighSide_4 extends Auton_Basic {
         localization.setPose(STARTING_X, STARTING_Y, STARTING_HEADING);
 
         // Step 1 line up and fire while also moving forward a few inches
-        autoAlignAndFireFromWall(15);
+        boolean fired = autoAlignAndFireFromWall(15);
+        if( !fired ){
+            // Camera must have failed. Just go park.
+            autoSlideToAbout(Poses.RIGHT_HIVE_CHECK);
+            autoPark(false);
+        }
 
         // Start putting flower bar down while sliding over to right flower
         flowerBarDown();
@@ -75,23 +80,29 @@ public class Auton_HighSide_4 extends Auton_Basic {
         autoSlideToAbout(Poses.LEFT_HIVE_CHECK);
 
         // Take second shot!
-        autoAlignAndFire(30);
+        fired = autoAlignAndFire(26);
 
-        // Grab the low-side flower now
+        if( !fired ){
+            // We didn't shoot for some reason, go park instead
+            autoPark(true);
+        } else {
 
-        // Turn around and approach flower
-        flowerBarDown();
-        autoSlideTo(Poses.LEFT_FLOWER);
+            // We did fire. Grab the low-side flower and fire again
 
-        // Turn on intake and drain flower
-        autoDrainFlower();
+            // Turn around and approach flower
+            flowerBarDown();
+            autoSlideTo(Poses.LEFT_FLOWER);
 
-        // Third shot: Turn back around towards hive and fire immediately when tag is detected
-        auto360NoScope(Poses.LEFT_FIRING);
+            // Turn on intake and drain flower
+            autoDrainFlower();
 
-        // Slide over towards parking zone and rotate 90 so back faces driver wall, use distance sensors to choose
-        // a side, then park there and hold with distance sensors:
-        autoParkLeft();
+            // Third shot: Turn back around towards hive and fire immediately when tag is detected
+            auto360NoScope(Poses.LEFT_FIRING, 26);
+
+            // Slide over towards parking zone and rotate 90 so back faces driver wall, use distance sensors to choose
+            // a side, then park there and hold with distance sensors:
+            autoParkLeft();
+        }
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED
     }

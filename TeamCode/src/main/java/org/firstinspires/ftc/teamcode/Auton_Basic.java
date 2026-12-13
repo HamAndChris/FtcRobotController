@@ -728,6 +728,14 @@ public class Auton_Basic extends LinearOpMode {
      */
     boolean auto360NoScope(Pose2D pose)
     {
+        return auto360NoScope(pose, 100);
+    }
+
+    /** Slide smoothly in a straight line to the target position using odometry.
+     *  While on the way, as soon as an April tag is detected begin aligning and fire.
+     */
+    boolean auto360NoScope(Pose2D pose, double abortTime)
+    {
         double xInches = pose.getX(DistanceUnit.INCH);
         double yInches = pose.getY(DistanceUnit.INCH);
         double headingDeg = pose.getHeading(AngleUnit.DEGREES);
@@ -742,7 +750,7 @@ public class Auton_Basic extends LinearOpMode {
         boolean decelerating = false, fired = false;
         aprilSensing.enableProcessing();
 
-        while( opModeIsActive() && timesNotUp() ){
+        while( opModeIsActive() && timesNotUp() && runtime.seconds() < abortTime ){
 //                && (!decelerating || currentSpeed3D > Calibration.AUTON_STOPPED_THRESHOLD) ){
             beginLoop(label);
 
