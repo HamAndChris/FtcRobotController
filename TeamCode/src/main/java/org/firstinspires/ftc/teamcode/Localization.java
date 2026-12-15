@@ -25,7 +25,7 @@ public class Localization {
     // Drive 100" and multiply by (100 / measured). Do the same for a 100" strafe.
     public static final double FORWARD_MULTIPLIER = 1.005;
     public static final double STRAFE_MULTIPLIER  = 0.92;
-    public static final double ROTATE_MULTIPLIER  = 0.903; // Will need to recalibrate if width/length is changed
+    public static final double ROTATE_MULTIPLIER  = 0.903; // Will need to recalibrate if trackwidth/length is changed
 
     // Some geometry:
     public static final double TRACKWIDTH_INCH  = 16; // Wheel center to wheel center, left-to-right
@@ -33,7 +33,13 @@ public class Localization {
 
 
     // Internal state variables:
-    private double lastFl, lastFr, lastBl, lastBr, lastHeading, lastTimeNs;
+    private double lastFl, lastFr, lastBl, lastBr, lastHeading;
+    private long lastUpdateNs;
+
+    // Gyro drift calibration
+    private long yawZeroTimeNs = 0;
+    private double yawDriftRadsPerS = 0.0;
+
 
     public Localization(HardwareMap hardwareMap, Telemetry telemetry){
         this( hardwareMap, telemetry, new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.RADIANS, 0) );
@@ -183,8 +189,8 @@ public class Localization {
 
         // Velocities (robot frame) from encoder velocity + heading change
         long now = System.nanoTime();
-        double dt = (now - lastTimeNs) / 1e9;
-        lastTimeNs = now;
+        double dt = (now - lastUpdateNs) / 1e9;
+        lastUpdateNs = now;
         double vFl = frontLeft.getVelocity() / Calibration.COUNTS_PER_INCH;
         double vFr = frontRight.getVelocity() / Calibration.COUNTS_PER_INCH;
         double vBl = backLeft.getVelocity() / Calibration.COUNTS_PER_INCH;
@@ -193,7 +199,7 @@ public class Localization {
         robotVyInPerSec = (-vFl + vFr + vBl - vBr) / 4.0 * STRAFE_MULTIPLIER;
         if (dt > 1e-4) omegaRadPerSec = dTheta / dt;
 
-        telemetry.addData("Position (x/y/angle)", "%.1f, %.1f inch, %.1f deg", x, y, getHeadingDeg());
+        telemetry.addData("Position", "%.1f, %.1f inch, %.1f deg", x, y, getHeadingDeg());
     }
     // ----------------------- Setting the pose -----------------------
 
@@ -216,7 +222,7 @@ public class Localization {
         x = xInches;
         y = yInches;
         setHeadingDeg( headingDeg);
-        lastTimeNs = System.nanoTime();
+        lastUpdateNs = System.nanoTime();
         robotVxInPerSec = robotVyInPerSec = omegaRadPerSec = 0;
     }
 
@@ -298,8 +304,16 @@ public class Localization {
     }
 
     /** Calculate difference in heading from desired. Returns CCW radians. */
+    public double diffFromHeading(Pose2D desiredPose){
+        return diffFromHeading(desiredPose.getHeading(AngleUnit.RADIANS));
+    }
+    /** Calculate difference in heading from desired. Returns CCW radians. */
     public double diffFromHeading(double desiredHeadingRads){
         return wrapAngle(heading - desiredHeadingRads);
+    }
+    /** Calculate difference in heading from desired. Returns CCW degrees. */
+    public double diffFromHeadingDeg(Pose2D desiredPose){
+        return diffFromHeadingDeg(desiredPose.getHeading(AngleUnit.DEGREES));
     }
     /** Calculate difference in heading from desired. Returns CCW degrees. */
     public double diffFromHeadingDeg(double desiredHeadingDeg){
