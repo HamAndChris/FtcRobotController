@@ -7,12 +7,12 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 public class Poses {
     /** Left flower position */
     public static final Pose2D LEFT_FLOWER = new Pose2D(DistanceUnit.INCH,
-            Calibration.AUTON_FLOWER_DIST_APPROACH, 48.5,
+            Calibration.AUTON_FLOWER_DIST_APPROACH, 48,
             AngleUnit.DEGREES, 180);
 
     /** Right (driver) flower position */
     public static final Pose2D RIGHT_FLOWER = new Pose2D(DistanceUnit.INCH,
-            95.5, Calibration.AUTON_FLOWER_DIST_APPROACH,
+            97.5, Calibration.AUTON_FLOWER_DIST_APPROACH,
             AngleUnit.DEGREES, -90);
 
     /** Left ideal firing position */
@@ -32,12 +32,12 @@ public class Poses {
 
     /** Safe position to travel between left and right side of the field going underneat the hives */
     public static final Pose2D LEFT_UNDER_HIVE = new Pose2D(DistanceUnit.INCH,
-            36, 62,
+            36, 65,
             AngleUnit.DEGREES, 90);
 
     /** Safe position to travel between left and right side of the field going underneat the hives */
     public static final Pose2D RIGHT_UNDER_HIVE = new Pose2D(DistanceUnit.INCH,
-            12*9, 62,
+            12*9, 65,
             AngleUnit.DEGREES, 90);
 
     /** Intermediate step for traveling from right side to left side */

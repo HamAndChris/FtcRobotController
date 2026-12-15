@@ -61,6 +61,9 @@ public class Auton_HighSide_4_1 extends Auton_Basic {
         // Set starting position:
         localization.setPose(STARTING_X, STARTING_Y, STARTING_HEADING);
 
+        setSlideSpeed(1.0);
+        setRotateSpeed(1.0);
+
         // Step 1 line up and fire while also moving forward a few inches
         boolean fired = autoAlignAndFireFromWall(15);
         if( !fired ){
@@ -75,12 +78,15 @@ public class Auton_HighSide_4_1 extends Auton_Basic {
 
         // Drain flower
         autoDrainFlower();
-
-        // Bump up speed for this part:
-        setSlideSpeed(1.0);
-        setRotateSpeed(1.0);
+        autoDriveSideways(-12, 0.7);
 
         // Slide over to low side (which should now be tipped up), navigating through the center QUICKLY
+
+
+        // EXPERIMENTAL: Reset yaw angle
+        localization.setHeadingDeg( localization.getHeadingDeg() - 5 );
+
+        //
         autoSlideToAbout(Poses.RIGHT_UNDER_HIVE);
         autoSlideToAbout(Poses.LEFT_UNDER_HIVE);
 
@@ -88,8 +94,8 @@ public class Auton_HighSide_4_1 extends Auton_Basic {
         fired = auto360NoScope(Poses.LEFT_FIRING, 26);
 
         // Go back to normal speed for parking:
-        resetSlideSpeed();
-        resetRotateSpeed();
+       // resetSlideSpeed();
+        //resetRotateSpeed();
 
         if( !fired ){
             // We didn't shoot for some reason, go park instead
@@ -105,11 +111,14 @@ public class Auton_HighSide_4_1 extends Auton_Basic {
             autoDrainFlower();
 
             // Third shot: Turn back around towards hive and fire immediately when tag is detected
-            auto360NoScope(Poses.LEFT_FIRING, 26);
+            auto360NoScope(Poses.LEFT_FIRING, 27);
 
             // Slide over towards parking zone and rotate 90 so back faces driver wall, use distance sensors to choose
             // a side, then park there and hold with distance sensors:
-            autoParkLeft();
+            //autoParkLeft();
+
+            // Fix for harmony with blue team auton: Go straight to left parking position
+            autoSlideTo(Poses.PARKING_LEFT);
         }
 
         // Done! Now Auton_Basic.java will take over and disable drives and LED
