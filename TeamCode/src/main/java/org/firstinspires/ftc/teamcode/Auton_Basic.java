@@ -260,7 +260,7 @@ public class Auton_Basic extends LinearOpMode {
 
     /** Return all the hardware devices to their "off" state. Available for override by auton modes that extend this one. */
     public void shutdownDevices() {
-        chassis.drive(0, 0, 0);
+        chassis.stop();
         intakeOff();
         flowerBarUp();
         setLED(Calibration.LED_OFF);
@@ -730,7 +730,7 @@ public class Auton_Basic extends LinearOpMode {
         // Set up a new movement in MotionControls:
         motionControls.initializeSlideMovement();
 
-        while( opModeIsActive() && timesNotUp() && !motionControls.slideQuickStopComplete() ){
+        while( opModeIsActive() && timesNotUp() && !motionControls.slideMovementComplete() ){
             beginLoop(label);
 
             // Drive calculations are now commonized in Motion Controls class:
@@ -877,7 +877,7 @@ public class Auton_Basic extends LinearOpMode {
         // Set up a new movement in MotionControls:
         motionControls.initializeSlideMovement();
 
-        while( opModeIsActive() && timesNotUp() && !motionControls.slideReachedTarget() ){
+        while( opModeIsActive() && timesNotUp() && !motionControls.slideMovementComplete() ){
             beginLoop(label);
 
             // Drive calculations are now commonized in Motion Controls class:
@@ -1047,7 +1047,7 @@ public class Auton_Basic extends LinearOpMode {
 
             chassis.drive(driveCmd);
         }
-        chassis.drive(0,0,0);
+        chassis.stop();
     }
     /** Auto loop to smoothly rotate to a desired heading (CCW degrees field-relative).
      - Assumes zero rotation speed at beginning and end of operation.
@@ -1095,7 +1095,7 @@ public class Auton_Basic extends LinearOpMode {
             // Just ignore position drift:
             chassis.drive(0, 0, rotate);
         }
-        chassis.drive(0,0,0);
+        chassis.stop();
     }
 
     /** Attempt to align to APRIL tag and fire the catapult. Returns true if fire happens before abort time. */

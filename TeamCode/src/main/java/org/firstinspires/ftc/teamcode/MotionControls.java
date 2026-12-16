@@ -116,15 +116,9 @@ public class MotionControls {
         return Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
     }
 
-    /** Returns true if the currently-active point-to-point 3D slide movement with quickStop = true has reached zero speed. */
-    public boolean slideQuickStopComplete(){
-        return slideDecelerating && currentSpeed3D <= Calibration.AUTON_STOPPED_THRESHOLD;
-    }
-
-    /** Returns true if the currently-active point-to-point 3D slide movement WITHOUT quickStop is within an inch of the target.
-     *  NOTE: DO NOT use this with QuickStop moves - they will reach zero speed without being exactly at the target. */
-    public boolean slideReachedTarget(){
-        return slideReachedTarget;
+    /** Returns true if the currently-active point-to-point 3D slide movement has reached the target and stopped. */
+    public boolean slideMovementComplete(){
+        return (slideDecelerating || slideReachedTarget) && currentSpeed3D <= Calibration.AUTON_STOPPED_THRESHOLD;
     }
 
     /** Apply a symmetrical magnitude-only limit */
