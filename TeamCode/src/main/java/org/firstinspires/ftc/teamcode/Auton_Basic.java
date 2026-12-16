@@ -656,149 +656,15 @@ public class Auton_Basic extends LinearOpMode {
         autoSlideTo(94, Calibration.AUTON_FLOWER_DIST_APPROACH, targetHeading);
     }
 
-    /** Auto loop to smoothly drive to a desired X/Y position in a straight line using odometry.
-     - Assumes zero speed at beginning and end of operation.
-     - Locks heading to given value during operation.
-     - Keeps trying forever until within 1 inch of target. */
-    void autoSlideTo(Pose2D pose){
-        autoSlideTo(pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH), pose.getHeading(AngleUnit.DEGREES));
-    }
-
-    void autoSlideToAbout(Pose2D pose){
-        autoSlideToAbout(pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH), pose.getHeading(AngleUnit.DEGREES));
-    }
-
     /** Slide smoothly in a straight line to the target position using odometry.
      *  Rather than a distance threshold, this method just decelerates to a stop as soon as it's
      *  within the deceleration radius of the target.
      */
-    void autoSlideToAbout(double xInches, double yInches, double headingDeg)
-    {
-        double currentSpeed3D = 0;
-        double lastTime = runtime.seconds();
-        double speed_inchPerSec   = slideSpeed * Calibration.MAX_SPEED_INCHES_PER_S;
-        double rotSpeed_degPerSec = Localization.calculateRotationDegPerSec(rotateSpeed);
-        double ratio_inchPerDeg   = speed_inchPerSec / rotSpeed_degPerSec;
-        double accel_InchPerSec2  = Calibration.AUTON_COMBINED_ACCEL * Calibration.MAX_SPEED_INCHES_PER_S;
-        double decel_InchPerSec2  = Calibration.AUTON_COMBINED_DECEL * Calibration.MAX_SPEED_INCHES_PER_S;
-        String label = String.format("autoSlideToAbout(%.0f, %.0f, %.0f)", xInches, yInches, headingDeg);
-        boolean decelerating = false;
-
-        while( opModeIsActive() && timesNotUp()
-                && (!decelerating || currentSpeed3D > Calibration.AUTON_STOPPED_THRESHOLD) ){
-            beginLoop(label);
-
-            // Calculate timestep:
-            double now = runtime.seconds();
-            double dt = now - lastTime;
-            lastTime = now;
-
-            // Calculate new distance and heading to target:
-            double xyDistanceToGo = localization.distanceTo(xInches, yInches);
-            double degreesToGo = localization.diffFromHeadingDeg(headingDeg);
-            double distanceToGo3D = Math.hypot(xyDistanceToGo, degreesToGo*ratio_inchPerDeg);
-
-            // Calculate max speed command for smooth _deceleration_ from this distance using kinematics equation:
-            double decelSpeed_inchPerSec = Math.sqrt( 2 * decel_InchPerSec2 * distanceToGo3D );
-
-            // Check whether we're in the deceleration radius (or ever were):
-            decelerating = decelerating || (currentSpeed3D >= decelSpeed_inchPerSec);
-
-            // Choose desired speed based on that:
-            double speedToGo_inchPerSec = decelerating ? 0.0 : speed_inchPerSec;
-
-            // Use rate limiter to apply smooth accel/decel and cap to desired travel speed
-            currentSpeed3D = applyLimitsAsymmetrical(speedToGo_inchPerSec, currentSpeed3D, accel_InchPerSec2, decel_InchPerSec2, speed_inchPerSec, dt);
-
-            // Turn speed and translation direction into forward/rotate:
-            double xySpeed = distanceToGo3D > 0.01 ? (currentSpeed3D * xyDistanceToGo / distanceToGo3D) : 0;
-            double headingToTranslateDeg = localization.directionTo(xInches, yInches);
-            DriveCommand driveCmdInchDeg = localization.convertSpeedDirection(xySpeed, headingToTranslateDeg);
-
-            // Convert Z axis back to rotation degrees/sec:
-            double rotationInchPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
-            driveCmdInchDeg.rotate = rotationInchPerSec / ratio_inchPerDeg;
-
-            // Convert from inches and degrees back to motor powers:
-            DriveCommand driveCommand = Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
-
-            chassis.drive(driveCommand);
-        }
-        // Stop drive motors
-        chassis.stop();
+    void autoSlideToAbout(double xInches, double yInches, double headingDeg) {
+        autoSlideToAbout(new Pose2D(DistanceUnit.INCH, xInches, yInches, AngleUnit.DEGREES, headingDeg));
     }
 
-    /** Slide smoothly in a straight line to the target position using odometry.
-     *  While on the way, as soon as an April tag is detected begin aligning and fire.
-     */
-    boolean auto360NoScope(Pose2D pose)
-    {
-        return auto360NoScope(pose, 100);
-    }
-
-
-    /** Slide smoothly in a straight line to the target position using odometry.
-     *  While on the way, as soon as an April tag is detected begin aligning and fire.
-     */
-    boolean auto360NoScope(Pose2D pose, double abortTime)
-    {
-        String label = String.format("auto360NoScope(%.1f, %.1f, %.0f)",
-                pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH), pose.getHeading(AngleUnit.DEGREES));
-        boolean fired = false;
-        double now = runtime.seconds();
-        double lastNotOnTarget = now;
-
-        // Make sure April tag processing is enabled:
-        aprilSensing.enableProcessing();
-
-        // Set up a new movement in MotionControls:
-        motionControls.initializePointToPointMovement();
-
-        while( opModeIsActive() && timesNotUp() && (now < abortTime)
-                && ((now - lastNotOnTarget) < Calibration.AUTON_ALIGN_SETTLING_PAUSE) ){
-            beginLoop(label);
-
-            // Drive calculations are now commonized in Motion Controls class:
-            DriveCommand driveCommand = motionControls.getPointToPointCommand(pose, slideSpeed, rotateSpeed);
-
-            telemetry.addData("Before Alignment: Fwd/Right/Rot", driveCommand);
-
-            // Now that the 'desired' speeds have been computed, perform April sensing and let it override them when it finds the tag
-            AlineToAprilTag(driveCommand);
-            if( !aprilSensing.OnTarget ) {
-                // Not aligned yet (or lost alignment). Reset settling timer:
-                lastNotOnTarget = now;
-            }
-        }
-        // Stop drive motors
-        chassis.stop();
-
-        // Disable April tag processing to save CPU when we're not using it:
-        aprilSensing.disableProcessing();
-
-        // If we did successfully align and reach settling time, fire the catapult:
-        if( (now - lastNotOnTarget) >= Calibration.AUTON_ALIGN_SETTLING_PAUSE ){
-            launchCatapult();
-            fired = true;
-        }
-
-        setLEDTeamColor(); // Reset LED to team color after april alignment
-
-        // Wait for catapult to finish launching (if it is)
-        while( opModeIsActive() && waitingForLaunch() && timesNotUp() ) {
-            beginLoop("auto360NoScope (Launching)");
-        }
-
-        return fired;
-    }
-//    /** Slide smoothly in a straight line to the target position using odometry.
-//     *  While on the way, as soon as an April tag is detected begin aligning and fire.
-//     */
-//    boolean auto360NoScope(Pose2D pose, double abortTime)
 //    {
-//        double xInches = pose.getX(DistanceUnit.INCH);
-//        double yInches = pose.getY(DistanceUnit.INCH);
-//        double headingDeg = pose.getHeading(AngleUnit.DEGREES);
 //        double currentSpeed3D = 0;
 //        double lastTime = runtime.seconds();
 //        double speed_inchPerSec   = slideSpeed * Calibration.MAX_SPEED_INCHES_PER_S;
@@ -806,12 +672,11 @@ public class Auton_Basic extends LinearOpMode {
 //        double ratio_inchPerDeg   = speed_inchPerSec / rotSpeed_degPerSec;
 //        double accel_InchPerSec2  = Calibration.AUTON_COMBINED_ACCEL * Calibration.MAX_SPEED_INCHES_PER_S;
 //        double decel_InchPerSec2  = Calibration.AUTON_COMBINED_DECEL * Calibration.MAX_SPEED_INCHES_PER_S;
-//        String label = String.format("auto360NoScope(%.0f, %.0f, %.0f)", xInches, yInches, headingDeg);
-//        boolean decelerating = false, fired = false;
-//        aprilSensing.enableProcessing();
+//        String label = String.format("autoSlideToAbout(%.0f, %.0f, %.0f)", xInches, yInches, headingDeg);
+//        boolean decelerating = false;
 //
-//        while( opModeIsActive() && timesNotUp() && runtime.seconds() < abortTime ){
-////                && (!decelerating || currentSpeed3D > Calibration.AUTON_STOPPED_THRESHOLD) ){
+//        while( opModeIsActive() && timesNotUp()
+//                && (!decelerating || currentSpeed3D > Calibration.AUTON_STOPPED_THRESHOLD) ){
 //            beginLoop(label);
 //
 //            // Calculate timestep:
@@ -848,45 +713,107 @@ public class Auton_Basic extends LinearOpMode {
 //            // Convert from inches and degrees back to motor powers:
 //            DriveCommand driveCommand = Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
 //
-//            telemetry.addData(" Starting Fwd/Right/Rot", driveCommand);
-//
-//            // Now that the 'desired' speeds have been computed, perform April sensing and let it override them when it finds the tag
-//            AlineToAprilTag(driveCommand);
-//            if( aprilSensing.OnTarget ){
-//                // Successfully aligned to april tag. Fire away!
-//                autoPause(Calibration.AUTON_ALIGN_SETTLING_PAUSE);
-//                launchCatapult();
-//                fired = true;
-//
-//                // Break out of loop
-//                break;
-//            }
-//
+//            chassis.drive(driveCommand);
 //        }
 //        // Stop drive motors
 //        chassis.stop();
-//
-//        // Disable April tag processing to save CPU when we're not using it:
-//        aprilSensing.disableProcessing();
-//
-//        setLEDTeamColor(); // Reset LED to team color after april alignment
-//
-//        // Wait for catapult to finish launching (if it is)
-//        while( opModeIsActive() && waitingForLaunch() && timesNotUp() ) {
-//            beginLoop("auto360NoScope (Launching)");
-//        }
-//
-//        return fired;
 //    }
 
-    /** Drive directly forward (or back) at given speed for the desired distance, no rotate or forward command */
+
+    /** Slide smoothly in a straight line to the target position using odometry.
+     *  Rather than a distance threshold, this method just decelerates to a stop as soon as it's
+     *  within the deceleration radius of the target.
+     */
+    void autoSlideToAbout(Pose2D pose) {
+        String label = String.format("autoSlideToAbout(%s)", pose);
+
+        // Set up a new movement in MotionControls:
+        motionControls.initializeSlideMovement();
+
+        while( opModeIsActive() && timesNotUp() && !motionControls.slideQuickStopComplete() ){
+            beginLoop(label);
+
+            // Drive calculations are now commonized in Motion Controls class:
+            DriveCommand driveCommand = motionControls.getSlideMovementCommand(pose, slideSpeed, rotateSpeed, true);
+            chassis.drive(driveCommand);
+        }
+        // Stop drive motors
+        chassis.stop();
+    }
+
+    /** Slide smoothly in a straight line to the target position using odometry.
+     *  While on the way, as soon as an April tag is detected begin aligning and fire.
+     */
+    boolean auto360NoScope(Pose2D pose, double abortTime)
+    {
+        String label = String.format("auto360NoScope(%.1f, %.1f, %.0f)",
+                pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH), pose.getHeading(AngleUnit.DEGREES));
+        boolean fired = false;
+        double now = runtime.seconds();
+        double lastNotOnTarget = now;
+
+        // Make sure April tag processing is enabled:
+        aprilSensing.enableProcessing();
+
+        // Set up a new movement in MotionControls:
+        motionControls.initializeSlideMovement();
+
+        while( opModeIsActive() && timesNotUp() && (now < abortTime)
+                && ((now - lastNotOnTarget) < Calibration.AUTON_ALIGN_SETTLING_PAUSE) ){
+            beginLoop(label);
+            now = runtime.seconds();
+
+            // Drive calculations are now commonized in Motion Controls class:
+            DriveCommand driveCommand = motionControls.getSlideMovementCommand(pose, slideSpeed, rotateSpeed, true);
+            telemetry.addData("Before Alignment, Fwd/Right/Rot", driveCommand);
+
+            // Now that the 'desired' speeds have been computed, perform April sensing and let it override them when it finds the tag
+            AlineToAprilTag(driveCommand);
+            if( !aprilSensing.OnTarget ) {
+                // Not aligned yet (or lost alignment). Reset settling timer:
+                lastNotOnTarget = now;
+            }
+        }
+        // Stop drive motors
+        chassis.stop();
+
+        // If we did successfully align and reach settling time (or we were settling when timeout expired), fire the catapult:
+        if( aprilSensing.OnTarget ){
+            launchCatapult();
+            fired = true;
+        }
+
+        // Disable April tag processing to save CPU when we're not using it:
+        aprilSensing.disableProcessing();
+        // Reset LED to team color after april alignment:
+        setLEDTeamColor();
+
+        // Wait for catapult to finish launching (if it is)
+        while( opModeIsActive() && waitingForLaunch() && timesNotUp() ) {
+            beginLoop("auto360NoScope (Launching)");
+        }
+
+        return fired;
+    }
+
+    /** Drive directly forward (or back) at given speed for the desired distance, no rotate or forward command.
+     *  Decelerates AFTER reaching the target distance, so there will be some overshoot. */
     void autoDriveForward(double forwardInches, double absSpeed)
     {
         Pose2D start = localization.getPose();
         String label = String.format("autoDriveForward(%.1f)", forwardInches);
+        double forward = absSpeed * Math.signum(forwardInches);
+        // Drive forward until we're so many inches from where we started:
         while( opModeIsActive() && timesNotUp() && localization.distanceTo(start) < Math.abs(forwardInches) ){
             beginLoop(label);
-            double forward = absSpeed * Math.signum(forwardInches);
+            chassis.drive(forward, 0, 0);
+        }
+        // Decelerate smoothly:
+        double last = runtime.seconds();
+        while( opModeIsActive() && Math.abs(forward) > 0.01 ){
+            double now = runtime.seconds();
+            forward = applyLimitsSymmetrical(0, forward, Calibration.AUTON_COMBINED_DECEL, absSpeed, now - last);
+            last = now;
             chassis.drive(forward, 0, 0);
         }
         chassis.stop();
@@ -897,12 +824,20 @@ public class Auton_Basic extends LinearOpMode {
     {
         Pose2D start = localization.getPose();
         String label = String.format("autoDriveSideways(%.1f)", rightInches);
+        double right = absSpeed * Math.signum(rightInches);
         while( opModeIsActive() && timesNotUp() && localization.distanceTo(start) < Math.abs(rightInches) ){
             beginLoop(label);
-            double right = absSpeed * Math.signum(rightInches);
             chassis.drive(0, right, 0);
         }
-        chassis.drive(0,0,0);
+        // Decelerate smoothly:
+        double last = runtime.seconds();
+        while( opModeIsActive() && Math.abs(right) > 0.01 ){
+            double now = runtime.seconds();
+            right = applyLimitsSymmetrical(0, right, Calibration.AUTON_COMBINED_DECEL, absSpeed, now - last);
+            last = now;
+            chassis.drive(0, right, 0);
+        }
+        chassis.stop();
     }
 
     /** Change the translational speed for autoSlideToPosition moves (from the default value in Calibrations) */
@@ -928,55 +863,28 @@ public class Auton_Basic extends LinearOpMode {
     /** Auto loop to smoothly drive to a desired X/Y position in a straight line using odometry.
      - Assumes zero speed at beginning and end of operation.
      - Performs a 3-dimensional straight line movement so rotation and position should arrive at the same time. */
-    void autoSlideTo(double xInches, double yInches, double headingDeg)
-    {
-        double currentSpeed3D = 0;
-        double lastTime = runtime.seconds();
-        double xyDistanceToGo = localization.distanceTo(xInches, yInches);
-        double degreesToGo = localization.diffFromHeadingDeg(headingDeg);
-        double speed_inchPerSec   = slideSpeed * Calibration.MAX_SPEED_INCHES_PER_S;
-        double rotSpeed_degPerSec = Localization.calculateRotationDegPerSec(rotateSpeed);
-        double ratio_inchPerDeg = speed_inchPerSec / rotSpeed_degPerSec;
-        double accel_InchPerSec2  = Calibration.AUTON_COMBINED_ACCEL * Calibration.MAX_SPEED_INCHES_PER_S;
-        double decel_InchPerSec2  = Calibration.AUTON_COMBINED_DECEL * Calibration.MAX_SPEED_INCHES_PER_S;
-        String label = String.format("autoSlideTo(%.0f, %.0f, %.0f)", xInches, yInches, headingDeg);
+    void autoSlideTo(double xInches, double yInches, double headingDeg) {
+        autoSlideTo(new Pose2D(DistanceUnit.INCH, xInches, yInches, AngleUnit.DEGREES, headingDeg));
+    }
 
-        while( opModeIsActive() && timesNotUp()
-                && (xyDistanceToGo > Calibration.AUTON_DIST_THRESHOLD
-                || Math.abs(degreesToGo) > Calibration.AUTON_ANGLE_THRESH) ){
+    /** Auto loop to smoothly drive to a desired X/Y position in a straight line using odometry.
+     - Assumes zero speed at beginning and end of operation.
+     - Locks heading to given value during operation.
+     - Keeps trying forever until within 1 inch of target. */
+    void autoSlideTo(Pose2D pose){
+        String label = String.format("autoSlideTo(%s)", pose);
+
+        // Set up a new movement in MotionControls:
+        motionControls.initializeSlideMovement();
+
+        while( opModeIsActive() && timesNotUp() && !motionControls.slideReachedTarget() ){
             beginLoop(label);
 
-            // Calculate timestep:
-            double now = runtime.seconds();
-            double dt = now - lastTime;
-            lastTime = now;
-
-            // Calculate new distance and heading to target:
-            xyDistanceToGo = localization.distanceTo(xInches, yInches);
-            degreesToGo = localization.diffFromHeadingDeg(headingDeg);
-            double distanceToGo3D = Math.hypot(xyDistanceToGo, degreesToGo*ratio_inchPerDeg);
-
-            // Calculate max speed command for smooth _deceleration_ from this distance using kinematics equation:
-            double speedToGo3D_inchPerSec = Math.sqrt( 2 * decel_InchPerSec2 * distanceToGo3D );
-
-            // Use rate limiter to apply smooth _acceleration_ and cap to desired travel speed
-            currentSpeed3D = applyLimitsOneSided(speedToGo3D_inchPerSec, currentSpeed3D, accel_InchPerSec2, speed_inchPerSec, dt);
-
-            // Turn speed and translation direction into forward/rotate:
-            double xySpeed = distanceToGo3D > 0.01 ? (currentSpeed3D * xyDistanceToGo / distanceToGo3D) : 0;
-            double headingToTranslateDeg = localization.directionTo(xInches, yInches);
-            localization.convertSpeedDirection(xySpeed, headingToTranslateDeg);
-            DriveCommand driveCmdInchDeg = localization.convertSpeedDirection(xySpeed, headingToTranslateDeg);
-
-            // Convert Z axis back to rotation degrees/sec:
-            double rotationInchPerSec = distanceToGo3D > 0.01 ? (currentSpeed3D * degreesToGo*ratio_inchPerDeg / distanceToGo3D) : 0;
-            driveCmdInchDeg.rotate = rotationInchPerSec / ratio_inchPerDeg;
-
-            // Convert from inches and degrees back to motor powers:
-            DriveCommand driveCommand = Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
-
+            // Drive calculations are now commonized in Motion Controls class:
+            DriveCommand driveCommand = motionControls.getSlideMovementCommand(pose, slideSpeed, rotateSpeed, false);
             chassis.drive(driveCommand);
         }
+        // Stop drive motors
         chassis.stop();
     }
 
@@ -986,14 +894,6 @@ public class Auton_Basic extends LinearOpMode {
      *  Now leave the intake ON when done. */
     void autoDrainFlower()
     {
-        //double heading = localization.getHeadingSnappedTo(90);
-//        double heading = localization.getHeadingDeg();
-//        double startX = localization.getX();
-//        double startY = localization.getY();
-//
-//        double drainX = startX + Math.cos(Math.toRadians(heading)) * Calibration.AUTON_FLOWER_DIST_DRAIN;
-//        double drainY = startY + Math.sin(Math.toRadians(heading)) * Calibration.AUTON_FLOWER_DIST_DRAIN;
-
         // Flower bar should already be down, but if not, wait for it now:
         if( !isFlowerBarDown() ) {
             flowerBarDown();

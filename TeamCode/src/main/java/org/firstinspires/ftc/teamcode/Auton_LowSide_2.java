@@ -78,7 +78,7 @@ public class Auton_LowSide_2 extends Auton_Basic {
         // If we STILL have time, go ahead and shoot again:
         if( runtime.seconds() < 23 ) {
             // Turn back around towards hive, aligning and firing immediately
-            auto360NoScope(Poses.LEFT_FIRING);
+            auto360NoScope(Poses.LEFT_FIRING, 27);
         }
 
         // Slide over towards parking zone and rotate 90 so back faces driver wall, use distance sensors to choose

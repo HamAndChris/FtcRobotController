@@ -78,13 +78,13 @@ public class Auton_HighSide_3 extends Auton_Basic {
         // Wait for hive to tip back up.
         if( autoWaitForHiveTip(22) ){
             // Hive tipped back up. Line up and take another shot:
-            auto360NoScope(Poses.RIGHT_FIRING);
+            auto360NoScope(Poses.RIGHT_FIRING, 26);
 
             // Rotate 90 degrees to the right, so distance sensors face the driver wall
             autoSlideToAbout(8*12, 26,90);
 
-            // Quickly slide over near the parking zone and use sensors to choose a parking side, starting from right
-            autoParkRight();
+            // Quickly slide over to the right parking spot, don't worry about collisions there's no time
+            autoSlideToAbout(Poses.PARKING_RIGHT);
         }
         else {
             // Hive did not tip up. Dash across to other side and shoot (rotate a bit first so we don't hit the frame)
@@ -92,7 +92,7 @@ public class Auton_HighSide_3 extends Auton_Basic {
             autoSlideToAbout(Poses.LEFT_HIVE_CHECK);
 
             // Line up to ideal firing pose and fire
-            auto360NoScope(Poses.LEFT_FIRING);
+            auto360NoScope(Poses.LEFT_FIRING, 27);
 
             // Slide over towards parking zone and rotate 90 so back faces driver wall, use distance sensors to choose
             // a side, then park there and hold with distance sensors:

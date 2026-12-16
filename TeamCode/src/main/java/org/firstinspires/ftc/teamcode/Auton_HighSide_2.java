@@ -77,7 +77,7 @@ public class Auton_HighSide_2 extends Auton_Basic {
         // Wait for hive to tip back up.
         if( autoWaitForHiveTip(22) ){
             // Hive tipped back up. Line up and take another shot:
-            auto360NoScope(Poses.RIGHT_FIRING);
+            auto360NoScope(Poses.RIGHT_FIRING, 27);
 
             // Rotate 90 degrees to the right, so distance sensors face the driver wall
             autoSlideToAbout(8*12, 26,90);

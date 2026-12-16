@@ -17,7 +17,7 @@ public class MotionControls {
 
     // Motion states:
     private double  currentSpeed3D = 0.0;
-    private boolean currentlyDecelerating = false;
+    private boolean slideDecelerating = false, slideReachedTarget = false;
     private double  lastTime = 0.0;
 
     public MotionControls(Localization localization, Telemetry telemetry){
@@ -48,14 +48,23 @@ public class MotionControls {
     }
 
     /** Set up the constants and state variables for a point-to-point 3D movement */
-    public void initializePointToPointMovement() {
+    public void initializeSlideMovement() {
         currentSpeed3D = 0.0;
-        currentlyDecelerating = false;
+        slideDecelerating = false;
+        slideReachedTarget = false;
         lastTime = runtime.seconds();
     }
 
-    /** Calculate the current drive command to accomplish the currently running point-to-point 3D movement */
-    public DriveCommand getPointToPointCommand(Pose2D targetPose, double slideSpeed, double rotateSpeed)
+    /** Calculate the current drive command to accomplish the currently running point-to-point 3D movement
+     *
+     * @param targetPose    Target X/Y/Heading
+     * @param slideSpeed    Max X/Y translation speed (range: 0 to 1.0)
+     * @param rotateSpeed   Max rotational speed (range: 0 to 1.0)
+     * @param quickStop     When true, decelerates to a stop as soon as within the deceleration radius.
+     *                      When false, maintains the positional control loop until within one inch of the target.
+     * @return              Speed commands to be fed into Chassis.drive function for this timestep
+     */
+    public DriveCommand getSlideMovementCommand(Pose2D targetPose, double slideSpeed, double rotateSpeed, boolean quickStop)
     {
         // Convert speeds from 0.0-1.0 to inches and degrees:
         double speed_inchPerSec  = slideSpeed * Calibration.MAX_SPEED_INCHES_PER_S;
@@ -75,14 +84,24 @@ public class MotionControls {
         // Calculate max speed command for smooth _deceleration_ from this distance using kinematics equation:
         double decelSpeed_inchPerSec = Math.sqrt( 2 * decel_InchPerSec2 * distanceToGo3D );
 
-        // Check whether we're in the deceleration radius (or ever were):
-        currentlyDecelerating = currentlyDecelerating || (currentSpeed3D >= decelSpeed_inchPerSec);
+        // Update desired speed:
+        if( quickStop ){
+            // QuickStop mode: Simply decelerate to zero once inside the deceleration radius
+            slideDecelerating = slideDecelerating || (currentSpeed3D >= decelSpeed_inchPerSec);
+            double speedToGo_inchPerSec = slideDecelerating ? 0.0 : speed_inchPerSec;
 
-        // Choose desired speed based on that:
-        double speedToGo_inchPerSec = currentlyDecelerating ? 0.0 : speed_inchPerSec;
+            // Use rate limiter to apply smooth accel/decel and cap to desired travel speed
+            currentSpeed3D = applyLimitsAsymmetrical(speedToGo_inchPerSec, currentSpeed3D, accel_InchPerSec2, decel_InchPerSec2, speed_inchPerSec, dt);
+        }
+        else {
+            // Normal (precision) mode: Use deceleration speed as a control loop to continue reaching for the target
+            // Rate limiter applies smooth acceleration, unlimited deceleration, and capped speed
+            currentSpeed3D = applyLimitsOneSided(decelSpeed_inchPerSec, currentSpeed3D, accel_InchPerSec2, speed_inchPerSec, dt);
 
-        // Use rate limiter to apply smooth accel/decel and cap to desired travel speed
-        currentSpeed3D = applyLimitsAsymmetrical(speedToGo_inchPerSec, currentSpeed3D, accel_InchPerSec2, decel_InchPerSec2, speed_inchPerSec, dt);
+            // Set flag if we are within an inch and a few degrees of the target:
+            slideReachedTarget = (xyDistanceToGo <= Calibration.AUTON_DIST_THRESHOLD) && (Math.abs(degreesToGo) <= Calibration.AUTON_ANGLE_THRESH);
+        }
+
 
         // Turn speed and translation direction into forward/rotate:
         double xySpeed = distanceToGo3D > 0.01 ? (currentSpeed3D * xyDistanceToGo / distanceToGo3D) : 0;
@@ -95,6 +114,17 @@ public class MotionControls {
 
         // Convert from inches and degrees back to motor powers:
         return Localization.convertFromInchesAndDegrees(driveCmdInchDeg);
+    }
+
+    /** Returns true if the currently-active point-to-point 3D slide movement with quickStop = true has reached zero speed. */
+    public boolean slideQuickStopComplete(){
+        return slideDecelerating && currentSpeed3D <= Calibration.AUTON_STOPPED_THRESHOLD;
+    }
+
+    /** Returns true if the currently-active point-to-point 3D slide movement WITHOUT quickStop is within an inch of the target.
+     *  NOTE: DO NOT use this with QuickStop moves - they will reach zero speed without being exactly at the target. */
+    public boolean slideReachedTarget(){
+        return slideReachedTarget;
     }
 
     /** Apply a symmetrical magnitude-only limit */
@@ -120,5 +150,20 @@ public class MotionControls {
             result = Math.min(Math.max(desired, last - maxIncrease), last + maxDecrease);
         }
         return applyLimit(result, maxMagnitude);
+    }
+
+    /** Apply a rate + magnitude limit. Rate limit is only applied when moving away from zero. */
+    double applyLimitsOneSided(double desired, double last, double rateLimit, double maxMagnitude, double dt){
+        // Calculate max allowed increase based on rate limit and passage of time:
+        double maxIncrease = dt * rateLimit;
+        double result;
+
+        // Allow only that much increase, but instant decrease back to zero:
+        if( last >= 0 ){
+            result = Math.max(Math.min(desired, last + maxIncrease), 0 - maxIncrease);
+        } else {
+            result = Math.min(Math.max(desired, last - maxIncrease), 0 + maxIncrease);
+        }
+        return Math.max(Math.min(result, maxMagnitude), -maxMagnitude);
     }
 }
